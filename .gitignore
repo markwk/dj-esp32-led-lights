@@ -1,0 +1,68 @@
+# PlatformIO
+.pio/
+.vscode/
+.idea/
+
+# Compiled Object files
+*.o
+*.obj
+*.elf
+*.bin
+*.hex
+
+# Libraries
+*.lib
+*.a
+
+# Debug files
+*.dSYM/
+*.su
+
+# Python virtual environment
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Arduino IDE files
+*.hex
+*.eep
+*.lss
+*.map
+*.sym
+*.tmp
+*.vsarduino.h
+
+# VSCode settings (keep project-specific settings)
+.vscode/c_cpp_properties.json
+.vscode/launch.json
+.vscode/ipch/
+
+# ESP32 specific
+sdkconfig
+sdkconfig.old
+build/
+
+# Temporary and backup files
+*~
+*.swp
+*.swo
+*.tmp
+*.temp
+*.bak
+
+# Documentation builds
+docs/_build/
+
+# IDE files
+*.sublime-workspace
+*.sublime-project
