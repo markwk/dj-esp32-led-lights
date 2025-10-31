@@ -2,6 +2,7 @@
 #include "config.h"
 #include "wifi_manager.h"
 #include "display_modes.h"
+#include "breakout_mode.h"
 #include "led_matrix.h"
 #include <WiFi.h>
 #include <ArduinoOTA.h>
