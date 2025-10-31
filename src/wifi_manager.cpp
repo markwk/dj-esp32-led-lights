@@ -1,6 +1,7 @@
 #include "wifi_manager.h"
 #include "config.h"
 #include "led_matrix.h"
+#include "web_server.h"
 #include <WiFi.h>
 #include <ArduinoOTA.h>
 #include <ESPmDNS.h>
@@ -122,9 +123,13 @@ void checkWiFiConnection() {
       Serial.println(F("WiFi disconnected! Attempting reconnection..."));
       wifiConnected = false;
       otaEnabled = false;
+      if (webServerEnabled) {
+        stopWebServer();
+      }
       setupWiFi();
       if (wifiConnected) {
         setupOTA();
+        setupWebServer();
       }
     }
   }

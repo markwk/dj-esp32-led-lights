@@ -9,6 +9,7 @@
 #include "display_modes.h"
 #include "breakout_mode.h"
 #include "wifi_manager.h"
+#include "web_server.h"
 #include "serial_commands.h"
 
 void setup(){
@@ -25,6 +26,7 @@ void setup(){
   setupWiFi();
   if (wifiConnected) {
     setupOTA();
+    setupWebServer();
   }
 
   // Initialize game state
@@ -43,6 +45,9 @@ void loop(){
   
   // Check WiFi connection periodically
   checkWiFiConnection();
+  
+  // Handle web server (automatic with AsyncWebServer)
+  handleWebServer();
   
   // Handle serial commands
   handleSerial();

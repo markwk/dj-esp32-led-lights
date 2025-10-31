@@ -4,6 +4,7 @@
 #include "display_modes.h"
 #include "breakout_mode.h"
 #include "rainbow_mode.h"
+#include "web_server.h"
 #include "led_matrix.h"
 #include <WiFi.h>
 #include <ArduinoOTA.h>
@@ -36,6 +37,9 @@ void printHelp(){
   Serial.println(F("ota enable            : enable OTA updates"));
   Serial.println(F("ota disable           : disable OTA updates"));
   Serial.println(F("ota status            : show OTA status"));
+  Serial.println(F("web enable            : enable web server"));
+  Serial.println(F("web disable           : disable web server"));
+  Serial.println(F("web status            : show web server status"));
   Serial.println(F("ip                    : show IP address"));
   Serial.println(F("h                     : help"));
 }
@@ -131,6 +135,19 @@ void handleSerial(){
           Serial.print(F("OTA: ")); Serial.println(otaEnabled ? F("Enabled") : F("Disabled"));
           if (otaEnabled) {
             Serial.print(F("Hostname: ")); Serial.print(OTA_HOSTNAME); Serial.println(F(".local"));
+          }
+        } else if (line=="web enable"){
+          if (wifiConnected) {
+            setupWebServer();
+          } else {
+            Serial.println(F("WiFi not connected. Connect first."));
+          }
+        } else if (line=="web disable"){
+          stopWebServer();
+        } else if (line=="web status"){
+          Serial.print(F("Web Server: ")); Serial.println(webServerEnabled ? F("Enabled") : F("Disabled"));
+          if (webServerEnabled) {
+            Serial.print(F("Access at: http://")); Serial.print(WiFi.localIP()); Serial.println(F("/"));
           }
         } else if (line=="ip"){
           if (wifiConnected) {
