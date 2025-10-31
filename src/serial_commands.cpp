@@ -1,5 +1,6 @@
 #include "serial_commands.h"
 #include "config.h"
+#include "memory_monitor.h"
 #include "wifi_manager.h"
 #include "display_modes.h"
 #include "breakout_mode.h"
@@ -19,10 +20,12 @@ void printHelp(){
   Serial.println(F("\n=== 32x16 Modes Framework ==="));
   Serial.println(F("cycle on|off          : enable/disable auto mode rotate"));
   Serial.println(F("cycle <ms>            : set interval (e.g., 10000 = 10s)"));
-  Serial.println(F("m 1            : Mode 1 = rainbow flow"));
-  Serial.println(F("m 2            : Mode 2 = inward arrows"));
-  Serial.println(F("m 3            : Mode 3 = text display"));
-  Serial.println(F("m 4            : Mode 4 = bricks + ball"));
+  Serial.println(F("m 1            : Rainbow Waves (complex multi-directional flow)"));
+  Serial.println(F("m 2            : Arrow Flow (inward pointing animations)"));
+  Serial.println(F("m 3            : Text Twinkle (word-based colors + sparkles)"));
+  Serial.println(F("m 4            : Breakout Game (interactive brick breaker)"));
+  Serial.println(F("m 5            : Eye Gaze (realistic blinking + movement)"));
+  Serial.println(F("m 6            : Physics Ball (bouncing with gravity)"));
   Serial.println(F("speed <ms>     : frame delay (e.g., 10..60)"));
   Serial.println(F("b <0..255>     : brightness"));
   Serial.println(F("rot p1 <0|90|180|270>   : rotate LEFT panel"));
@@ -41,6 +44,9 @@ void printHelp(){
   Serial.println(F("web disable           : disable web server"));
   Serial.println(F("web status            : show web server status"));
   Serial.println(F("ip                    : show IP address"));
+  Serial.println(F("\n=== Memory Monitoring ==="));
+  Serial.println(F("mem info              : show detailed memory status"));
+  Serial.println(F("mem check             : force memory check"));
   Serial.println(F("h                     : help"));
 }
 
@@ -53,10 +59,12 @@ void handleSerial(){
         if (line=="h") {
           printHelp();
         }
-        else if (line=="m 1"){ MODE=1; Serial.println(F("Mode 1: rainbow")); }
-        else if (line=="m 2"){ MODE=2; Serial.println(F("Mode 2: arrows")); }
-        else if (line=="m 3"){ MODE=3; Serial.println(F("Mode 3: text")); }
-        else if (line=="m 4"){ MODE=4; Serial.println(F("Mode 4: bricks")); }
+        else if (line=="m 1"){ MODE=1; Serial.println(F("Rainbow Waves: Multi-directional flow")); }
+        else if (line=="m 2"){ MODE=2; Serial.println(F("Arrow Flow: Inward animations")); }
+        else if (line=="m 3"){ MODE=3; Serial.println(F("Text Twinkle: Word colors + sparkles")); }
+        else if (line=="m 4"){ MODE=4; Serial.println(F("Breakout Game: Interactive bricks")); }
+        else if (line=="m 5"){ MODE=5; Serial.println(F("Eye Gaze: Realistic movement")); }
+        else if (line=="m 6"){ MODE=6; Serial.println(F("Physics Ball: Bouncing simulation")); }
         else if (line.startsWith("speed ")){
           int v = line.substring(6).toInt();
           frameDelayMs = (uint16_t) constrain(v, 5, 120);
@@ -155,6 +163,12 @@ void handleSerial(){
           } else {
             Serial.println(F("WiFi not connected"));
           }
+        } else if (line=="mem info"){
+          printMemoryInfo();
+        } else if (line=="mem check"){
+          updateMemoryInfo();
+          Serial.println(F("Memory check forced"));
+          printMemoryInfo();
         }
         else { 
           Serial.println(F("(unknown) type 'h'")); 

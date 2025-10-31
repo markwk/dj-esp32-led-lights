@@ -8,9 +8,10 @@
 #include "text_mode.h"
 #include "breakout_mode.h"
 #include "eye_mode.h"
+#include "physics_mode.h"
 
 // Mode management
-uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks, 5=eye
+uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks, 5=eye, 6=physics
 uint8_t lastMODE = 0;
 
 // Debug mode
@@ -23,6 +24,7 @@ void initDisplayMode(uint8_t mode) {
     case 3: initTextMode(); break;
     case 4: initBreakoutMode(); break;
     case 5: initEyeMode(); break;
+    case 6: initPhysicsMode(); break;
   }
 }
 
@@ -33,6 +35,7 @@ void updateDisplayMode(uint8_t mode) {
     case 3: updateTextMode(); break;
     case 4: updateBreakoutMode(); break;
     case 5: updateEyeMode(); break;
+    case 6: updatePhysicsMode(); break;
   }
 }
 
@@ -43,6 +46,7 @@ void drawDisplayMode(uint8_t mode) {
     case 3: drawTextMode(); break;
     case 4: drawBreakoutMode(); break;
     case 5: drawEyeMode(); break;
+    case 6: renderPhysicsMode(); break;
   }
 }
 

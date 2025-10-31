@@ -66,44 +66,87 @@ void updateTextMode() {
 
 void drawTextMode() {
   #if HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
-    // Dual strip mode: white vibing with sparks
+    // Enhanced LED strip text mode: colored base with twinkling effects
     uint32_t baseTime = millis();
     
-    // White vibing base - breathing effect
-    uint8_t breathe = (uint8_t)(128 + 127 * sin((baseTime / 800.0) * 2 * PI));
-    uint32_t whiteBase = multiStrip.RGB(breathe, breathe, breathe);
+    // Generate base color from current text content
+    uint16_t textHue = 0;
+    if (currentText.length() > 0) {
+      // Create color based on text content (hash-like approach)
+      uint32_t textHash = 0;
+      for (int i = 0; i < currentText.length(); i++) {
+        textHash = textHash * 31 + currentText.charAt(i);
+      }
+      textHue = (textHash % 65535); // Convert to 16-bit hue
+    }
     
-    // Fill both strips with breathing white
+    // Add gentle hue drift over time
+    textHue += (uint16_t)(baseTime / 100);
+    
+    // Simple breathing base for text representation
+    uint8_t breathe = (uint8_t)(140 + 80 * sin(baseTime / 1500.0));
+    
+    // Fill strips with text-based colors (clean and simple)
     for (int i = 0; i < STRIP1_LENGTH; i++) {
-      // Add subtle pulsing variation along strip
-      uint8_t variation = (uint8_t)(20 * sin((i / 10.0) + (baseTime / 600.0)));
-      uint8_t finalBrightness = constrain(breathe + variation, 20, 255);
-      uint32_t color = multiStrip.RGB(finalBrightness, finalBrightness, finalBrightness);
-      multiStrip.setStripPixel(1, i, color);
-    }
-    
-    for (int i = 0; i < STRIP2_LENGTH; i++) {
-      uint8_t variation = (uint8_t)(25 * sin((i / 8.0) + (baseTime / 500.0)));
-      uint8_t finalBrightness = constrain(breathe + variation, 20, 255);
-      uint32_t color = multiStrip.RGB(finalBrightness, finalBrightness, finalBrightness);
-      multiStrip.setStripPixel(2, i, color);
-    }
-    
-    // Random sparks - bright white flashes
-    static uint32_t lastSparkTime = 0;
-    if (baseTime - lastSparkTime > 150) { // New spark every 150ms
-      lastSparkTime = baseTime;
+      // Simple gradient along strip
+      uint16_t pixelHue = textHue + (i * 600);
+      uint8_t brightness = constrain(breathe + random(-20, 20), 80, 200);
       
-      // Strip 1 sparks
-      if (random(100) < 30) { // 30% chance
-        int sparkPos = random(STRIP1_LENGTH);
-        multiStrip.setStripPixel(1, sparkPos, multiStrip.RGB(255, 255, 255));
+      uint32_t baseColor = multiStrip.HSV16(pixelHue, 200, brightness);
+      multiStrip.setStripPixel(1, i, baseColor);
+    }
+    
+    // Second strip with complementary colors (simple)
+    if (multiStrip.hasStrip(2)) {
+      for (int i = 0; i < STRIP2_LENGTH; i++) {
+        // Complementary hue (opposite on color wheel)
+        uint16_t pixelHue = textHue + 32768 + (i * 500);
+        uint8_t brightness = constrain(breathe + random(-15, 15), 80, 200);
+        
+        uint32_t baseColor = multiStrip.HSV16(pixelHue, 180, brightness);
+        multiStrip.setStripPixel(2, i, baseColor);
+      }
+    }
+    
+    // Simple twinkling effect - focused on text representation
+    static uint32_t lastTwinkleTime = 0;
+    if (baseTime - lastTwinkleTime > 120) { // Gentle twinkle every 120ms
+      lastTwinkleTime = baseTime;
+      
+      // Strip 1 gentle twinkles
+      if (random(100) < 25) { // 25% chance for subtle sparkles
+        int twinklePos = random(STRIP1_LENGTH);
+        uint16_t twinkleHue = textHue + random(-3000, 3000); // Slight hue variation
+        uint32_t twinkleColor = multiStrip.HSV16(twinkleHue, 180, 255);
+        multiStrip.setStripPixel(1, twinklePos, twinkleColor);
       }
       
-      // Strip 2 sparks  
-      if (random(100) < 25) { // 25% chance
-        int sparkPos = random(STRIP2_LENGTH);
-        multiStrip.setStripPixel(2, sparkPos, multiStrip.RGB(255, 255, 255));
+      // Strip 2 complementary twinkles
+      if (multiStrip.hasStrip(2) && random(100) < 20) { // 20% chance
+        int twinklePos = random(STRIP2_LENGTH);
+        uint16_t twinkleHue = textHue + 32768 + random(-2000, 2000);
+        uint32_t twinkleColor = multiStrip.HSV16(twinkleHue, 160, 255);
+        multiStrip.setStripPixel(2, twinklePos, twinkleColor);
+      }
+    }
+    
+    // Snow effect - occasional white sparkles for punctuation
+    if (currentText.indexOf('?') >= 0 || currentText.indexOf('!') >= 0) {
+      static uint32_t lastSnowTime = 0;
+      if (baseTime - lastSnowTime > 200) { // Snow every 200ms for punctuation
+        lastSnowTime = baseTime;
+        
+        if (random(100) < 20) { // 20% chance
+          int snowPos = random(max(STRIP1_LENGTH, STRIP2_LENGTH));
+          uint32_t snowColor = multiStrip.RGB(255, 255, 255);
+          
+          if (snowPos < STRIP1_LENGTH) {
+            multiStrip.setStripPixel(1, snowPos, snowColor);
+          }
+          if (multiStrip.hasStrip(2) && snowPos < STRIP2_LENGTH) {
+            multiStrip.setStripPixel(2, snowPos, snowColor);
+          }
+        }
       }
     }
     

@@ -4,6 +4,7 @@
 #include <ESPmDNS.h>
 
 #include "config.h"
+#include "memory_monitor.h"
 #include "led_matrix.h"
 #include "multi_strip.h"
 #include "motion_sensor.h"
@@ -84,6 +85,9 @@ void setup(){
   Serial.println(MOTION_SENSOR_PIN);
   #endif
   
+  // Initialize memory monitoring first
+  initMemoryMonitor();
+  
   // Initialize LED matrix/strips
   initMatrix();  // Keep for backward compatibility
   multiStrip.init();  // New multi-strip controller
@@ -124,12 +128,15 @@ void loop(){
   // Handle serial commands
   handleSerial();
   
+  // Update memory monitoring
+  updateMemoryInfo();
+  
   // Update motion sensor
   updateMotionSensor();
 
   // Auto mode rotation
   if (autoCycle && (millis() - lastModeSwitchMs >= cycleIntervalMs)) {
-    MODE = (MODE % 5) + 1;
+    MODE = (MODE % 6) + 1;
     lastModeSwitchMs = millis();
   }
 

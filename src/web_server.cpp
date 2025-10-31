@@ -1,5 +1,6 @@
 #include "web_server.h"
 #include "config.h"
+#include "memory_monitor.h"
 #include "wifi_manager.h"
 #include "display_modes.h"
 #include "motion_sensor.h"
@@ -25,13 +26,16 @@ void setupWebServer() {
     return;
   }
 
-  // Root endpoint - Simplified VJ interface  
+  // Root endpoint - Simplified VJ interface (v2.0 - updated modes)
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     String html = R"HTML(<!DOCTYPE html>
 <html>
 <head>
     <meta charset="UTF-8">
-    <title>LED VJ Control</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>LED VJ Control v2.0 - 6 Modes</title>
     <style>
         body { font-family: Arial; background: #1a1a2e; color: white; padding: 20px; }
         .section { background: #2d3748; padding: 20px; margin: 10px 0; border-radius: 10px; }
@@ -45,7 +49,7 @@ void setupWebServer() {
     </style>
 </head>
 <body>
-    <h1>🎛️ LED VJ Control</h1>
+    <h1>🎛️ LED VJ Control v2.0</h1>
     <div id="boardName">Loading...</div>
     
     <!-- BPM Control -->
@@ -69,28 +73,28 @@ void setupWebServer() {
     <!-- Script Control -->
     <div class="section">
         <h3>🎬 VJ Script</h3>
-        <textarea id="scriptInput">// VJ Performance: 'Digital Awakening'
+        <textarea id="scriptInput">// VJ Performance: 'Digital Showcase'
 bpm 120
 
-// Opening: Gentle Rainbow Flow (10 sec)
-rainbow 20beats
+// Opening: Dramatic Rainbow Waves (12 sec)
+rainbow 24beats
 
-// Focus: Quick Arrow Burst (3 sec)  
-arrows 6beats
+// Focus: Quick Arrow Burst (4 sec)  
+arrows 8beats
 
-// Mesmerize: Long Eye Contact (30 sec)
-eye 60beats
+// Message: Custom Text Display (15 sec)
+text('HELLO, WORLD, READY, FOR, THE, SHOW, ?') 30beats
 
-// Message: Word by Word (15 sec)
-text('HI, ?, R, U, READY, TO, SEE, YOUR, FUTURE, ?') 30beats
+// Interaction: Physics Ball Demo (10 sec)
+physics 20beats
 
-// Energy: Rainbow Explosion (4 sec)
-rainbow 8beats
+// Mesmerize: Eye Contact (20 sec)
+eye 40beats
 
-// Farewell: Final Eye Gaze (15 sec)
-eye 30beats
+// Finale: Rainbow Energy (8 sec)
+rainbow 16beats
 
-// Total: ~87 seconds of pure visual storytelling</textarea>
+// Total: ~69 seconds of visual storytelling</textarea>
         <div>
             <button class="primary" onclick="runScript()">▶️ RUN</button>
             <button onclick="stopScript()">⏹️ STOP</button>
@@ -103,11 +107,12 @@ eye 30beats
     <!-- Manual Override -->
     <div class="section">
         <h3>🎨 Manual Override</h3>
-        <button class="pattern-btn" onclick="manualMode(1)">🌈 Rainbow</button>
-        <button class="pattern-btn" onclick="manualMode(2)">➡️ Arrows</button>
-        <button class="pattern-btn" onclick="manualMode(3)">📝 Text</button>
-        <button class="pattern-btn" onclick="manualMode(4)">🧱 Breakout</button>
-        <button class="pattern-btn" onclick="manualMode(5)">👁️ Eye</button>
+        <button class="pattern-btn" onclick="manualMode(1)">🌈 Rainbow Waves</button>
+        <button class="pattern-btn" onclick="manualMode(2)">➡️ Arrow Flow</button>
+        <button class="pattern-btn" onclick="manualMode(3)">✨ Text Twinkle</button>
+        <button class="pattern-btn" onclick="manualMode(4)">🧱 Breakout Game</button>
+        <button class="pattern-btn" onclick="manualMode(5)">👁️ Eye Gaze</button>
+        <button class="pattern-btn" onclick="manualMode(6)">⚽ Physics Ball</button>
     </div>
     
     <!-- Status -->
@@ -223,6 +228,7 @@ eye 30beats
                     }
                     else if (command.includes('breakout')) mode = 4;
                     else if (command.includes('eye')) mode = 5;
+                    else if (command.includes('physics')) mode = 6;
                     
                     await setMode(mode);
                     
@@ -282,7 +288,11 @@ eye 30beats
     </script>
 </body>
 </html>)HTML";
-    request->send(200, "text/html", html);
+    AsyncWebServerResponse* response = request->beginResponse(200, "text/html", html);
+    response->addHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+    response->addHeader("Pragma", "no-cache");
+    response->addHeader("Expires", "0");
+    request->send(response);
   });
 
   // Status endpoint - JSON response
@@ -364,6 +374,13 @@ eye 30beats
     Serial.println(F("Web: Mode 5 (eye)"));
     request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":5}");
   });
+  server.on("/mode/6", HTTP_POST, [](AsyncWebServerRequest *request) {
+    extern bool autoCycle;
+    MODE = 6;
+    autoCycle = false; // Disable auto-cycle when user manually selects mode
+    Serial.println(F("Web: Mode 6 (physics)"));
+    request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":6}");
+  });
 
   // Brightness control
   server.on("^\\/brightness\\/([0-9]+)$", HTTP_POST, [](AsyncWebServerRequest *request) {
@@ -439,17 +456,39 @@ eye 30beats
         if (duration > 10000) duration = 10000; // Maximum 10 seconds
       }
       
-      // Parse comma-separated words
+      // Parse comma-separated words (optimized for memory)
       String words[20];
       int wordCount = 0;
+      
+      // Convert to char array to avoid repeated String operations
+      const char* wordStr = wordsParam.c_str();
+      int len = wordsParam.length();
       int start = 0;
       
-      for (int i = 0; i <= wordsParam.length() && wordCount < 20; i++) {
-        if (i == wordsParam.length() || wordsParam.charAt(i) == ',') {
+      for (int i = 0; i <= len && wordCount < 20; i++) {
+        if (i == len || wordStr[i] == ',') {
           if (i > start) {
-            words[wordCount] = wordsParam.substring(start, i);
-            words[wordCount].trim();
-            if (words[wordCount].length() > 0) {
+            // Extract word and trim whitespace manually to avoid String::trim()
+            int wordStart = start;
+            int wordEnd = i - 1;
+            
+            // Skip leading whitespace
+            while (wordStart <= wordEnd && (wordStr[wordStart] == ' ' || wordStr[wordStart] == '\t')) {
+              wordStart++;
+            }
+            
+            // Skip trailing whitespace
+            while (wordEnd >= wordStart && (wordStr[wordEnd] == ' ' || wordStr[wordEnd] == '\t')) {
+              wordEnd--;
+            }
+            
+            if (wordEnd >= wordStart) {
+              // Create string from char range (more efficient than substring)
+              words[wordCount].reserve(wordEnd - wordStart + 2);
+              words[wordCount] = "";
+              for (int j = wordStart; j <= wordEnd; j++) {
+                words[wordCount] += wordStr[j];
+              }
               wordCount++;
             }
           }
@@ -458,6 +497,13 @@ eye 30beats
       }
       
       if (wordCount > 0) {
+        // Check memory status before processing
+        if (isMemoryLow()) {
+          Serial.println(F("Web: Memory low, rejecting text sequence"));
+          request->send(503, "application/json", "{\"status\":\"error\",\"message\":\"Memory low, cannot process sequence\"}");
+          return;
+        }
+        
         setTextSequence(words, wordCount, duration);
         startTextSequence();
         Serial.print(F("Web: Custom text sequence set with "));
@@ -470,7 +516,7 @@ eye 30beats
         Serial.println();
         request->send(200, "application/json", "{\"status\":\"ok\",\"word_count\":" + String(wordCount) + ",\"duration\":" + String(duration) + "}");
       } else {
-        request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"No valid words provided\"}");
+        request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"No valid words provided in sequence\"}");
       }
     } else {
       request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Missing words parameter\"}");
