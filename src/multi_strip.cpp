@@ -159,13 +159,13 @@ bool MultiStripController::hasStrip(uint8_t stripIndex) {
 
 String MultiStripController::getHardwareType() {
     #if HARDWARE_TYPE == HARDWARE_CONFIG_MATRIX_32x16
-        return "MATRIX_32x16";
+        return "🔲 LED Matrix 32x16";
     #elif HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
-        return "DUAL_STRIP";
+        return "💡 Dual LED Strips + Motion";
     #elif HARDWARE_TYPE == HARDWARE_CONFIG_MIXED
-        return "MIXED";
+        return "🔲💡 Matrix + Strip + Motion";
     #else
-        return "UNKNOWN";
+        return "❓ Unknown Hardware";
     #endif
 }
 

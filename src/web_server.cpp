@@ -14,6 +14,10 @@
 AsyncWebServer server(80);
 bool webServerEnabled = false;
 
+// New web interface controls
+bool loopingMode = false;
+uint16_t animationBPM = 120;
+
 void setupWebServer() {
   if (!wifiConnected) {
     Serial.println(F("WiFi not connected. Cannot setup web server."));
@@ -55,6 +59,13 @@ void setupWebServer() {
             margin-bottom: 10px;
         }
         .dj-header p { opacity: 0.8; font-size: 1.1rem; }
+        .board-info { margin-top: 15px; }
+        .board-name { 
+            background: linear-gradient(45deg, #ff6b6b, #4ecdc4); 
+            padding: 8px 16px; border-radius: 20px; font-weight: 600;
+            color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+            box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
         
         /* Pattern Deck */
         .pattern-deck { 
@@ -117,6 +128,22 @@ void setupWebServer() {
             font-size: 0.9rem; font-weight: 600;
         }
         
+        /* Checkbox styling */
+        .checkbox-container {
+            display: flex; align-items: center; gap: 10px; cursor: pointer;
+            padding: 10px 15px; background: rgba(255,255,255,0.05); border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+        .checkbox-container:hover { background: rgba(255,255,255,0.1); }
+        .checkbox-container input[type="checkbox"] { display: none; }
+        .checkmark {
+            font-size: 1.5rem; transition: all 0.3s ease;
+            color: #666;
+        }
+        .checkbox-container input:checked + .checkmark {
+            color: #ff69b4; transform: scale(1.2);
+        }
+        
         /* Side Panel */
         .side-panel { display: flex; flex-direction: column; gap: 20px; }
         .status-panel, .config-panel { 
@@ -165,6 +192,9 @@ void setupWebServer() {
             <div class="dj-header">
                 <h1>🎛️ LED VISUAL DJ</h1>
                 <p>Create • Mix • Visualize</p>
+                <div class="board-info">
+                    <span class="board-name" id="boardName">Loading...</span>
+                </div>
             </div>
 
             <!-- Pattern Selection Deck -->
@@ -220,6 +250,24 @@ void setupWebServer() {
                     <div class="pattern-grid">
                         <button class="pattern-btn" onclick="toggleCycle(true)">🔛 Enable</button>
                         <button class="pattern-btn" onclick="toggleCycle(false)">🔲 Disable</button>
+                    </div>
+                </div>
+
+                <div class="control-section">
+                    <div class="control-label">🔁 Pattern Looping</div>
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="loopingMode" onchange="toggleLooping(this.checked)">
+                        <span class="checkmark">♪</span>
+                        Loop Current Pattern
+                    </label>
+                </div>
+
+                <div class="control-section">
+                    <div class="control-label">🎵 Animation BPM</div>
+                    <div class="slider-container">
+                        <input type="range" id="bpmSlider" class="visual-slider" min="60" max="180" value="120"
+                               oninput="updateBPM(this.value)">
+                        <div class="slider-value" id="bpmValue">120 BPM</div>
                     </div>
                 </div>
             </div>
@@ -352,6 +400,19 @@ void setupWebServer() {
             await apiCall(`/cycle/${enabled ? 'on' : 'off'}`, 'POST');
             updateStatus();
         }
+        
+        // New looping control
+        async function toggleLooping(enabled) {
+            await apiCall(`/looping/${enabled ? 'on' : 'off'}`, 'POST');
+            updateStatus();
+        }
+        
+        // BPM control
+        async function updateBPM(value) {
+            document.getElementById('bpmValue').textContent = value + ' BPM';
+            await apiCall(`/bpm/${value}`, 'POST');
+            updateStatus();
+        }
 
         // Game control
         async function resetBricks() {
@@ -398,6 +459,11 @@ void setupWebServer() {
                 
                 const modeNames = ['', 'Rainbow Wave', 'Inward Arrows', 'Text Display', 'Breakout Game'];
                 document.getElementById('currentMode').textContent = modeNames[status.mode] || 'Unknown';
+                
+                // Update board name
+                if (status.board_name) {
+                    document.getElementById('boardName').textContent = status.board_name;
+                }
                 document.getElementById('autoCycle').textContent = status.cycle ? 'Enabled' : 'Disabled';
                 document.getElementById('wifiStatus').textContent = status.wifi_connected ? 'Connected' : 'Disconnected';
                 document.getElementById('debugMode').textContent = status.debug_mode ? 'Enabled' : 'Disabled';
@@ -452,6 +518,9 @@ void setupWebServer() {
     doc["cycle"] = autoCycle;
     doc["debug_mode"] = debugMode;
     doc["rainbow"]["sat"] = rainbowSat;
+    doc["looping"] = loopingMode;
+    doc["bpm"] = animationBPM;
+    doc["board_name"] = multiStrip.getHardwareType();
     doc["rainbow"]["val"] = rainbowVal;
     doc["rainbow"]["speed"] = rainbowSpeed;
     doc["rainbow"]["dir"] = rainbowDir;
@@ -532,6 +601,32 @@ void setupWebServer() {
     autoCycle = false;
     Serial.println(F("Web: Auto cycle disabled"));
     request->send(200, "application/json", "{\"status\":\"ok\",\"cycle\":false}");
+  });
+
+  // Looping control endpoints
+  server.on("/looping/on", HTTP_POST, [](AsyncWebServerRequest *request) {
+    loopingMode = true;
+    Serial.println(F("Web: Looping mode enabled"));
+    request->send(200, "application/json", "{\"status\":\"ok\",\"looping\":true}");
+  });
+  server.on("/looping/off", HTTP_POST, [](AsyncWebServerRequest *request) {
+    loopingMode = false;
+    Serial.println(F("Web: Looping mode disabled"));
+    request->send(200, "application/json", "{\"status\":\"ok\",\"looping\":false}");
+  });
+
+  // BPM control endpoint
+  server.on("^/bpm/(\\d+)$", HTTP_POST, [](AsyncWebServerRequest *request) {
+    String bpmStr = request->pathArg(0);
+    uint16_t bpm = bpmStr.toInt();
+    if (bpm >= 60 && bpm <= 180) {
+      animationBPM = bpm;
+      Serial.print(F("Web: BPM set to "));
+      Serial.println(bpm);
+      request->send(200, "application/json", "{\"status\":\"ok\",\"bpm\":" + String(bpm) + "}");
+    } else {
+      request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"BPM must be between 60-180\"}");
+    }
   });
 
   // Reset bricks
