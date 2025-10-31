@@ -129,7 +129,7 @@ void loop(){
 
   // Auto mode rotation
   if (autoCycle && (millis() - lastModeSwitchMs >= cycleIntervalMs)) {
-    MODE = (MODE % 4) + 1;
+    MODE = (MODE % 5) + 1;
     lastModeSwitchMs = millis();
   }
 

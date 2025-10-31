@@ -7,9 +7,10 @@
 #include "arrow_mode.h"
 #include "text_mode.h"
 #include "breakout_mode.h"
+#include "eye_mode.h"
 
 // Mode management
-uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks
+uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks, 5=eye
 uint8_t lastMODE = 0;
 
 // Debug mode
@@ -21,6 +22,7 @@ void initDisplayMode(uint8_t mode) {
     case 2: initArrowMode(); break;
     case 3: initTextMode(); break;
     case 4: initBreakoutMode(); break;
+    case 5: initEyeMode(); break;
   }
 }
 
@@ -30,6 +32,7 @@ void updateDisplayMode(uint8_t mode) {
     case 2: updateArrowMode(); break;
     case 3: updateTextMode(); break;
     case 4: updateBreakoutMode(); break;
+    case 5: updateEyeMode(); break;
   }
 }
 
@@ -39,6 +42,7 @@ void drawDisplayMode(uint8_t mode) {
     case 2: drawArrowMode(); break;
     case 3: drawTextMode(); break;
     case 4: drawBreakoutMode(); break;
+    case 5: drawEyeMode(); break;
   }
 }
 

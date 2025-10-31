@@ -213,6 +213,9 @@ void setupWebServer() {
                     <button class="pattern-btn" onclick="setMode(4)">
                         🧱<br>Breakout Game
                     </button>
+                    <button class="pattern-btn" onclick="setMode(5)">
+                        👁️<br>Blinking Eye
+                    </button>
                 </div>
             </div>
 
@@ -457,7 +460,7 @@ void setupWebServer() {
                 currentModeNum = status.mode;
                 updateModeButtons();
                 
-                const modeNames = ['', 'Rainbow Wave', 'Inward Arrows', 'Text Display', 'Breakout Game'];
+                const modeNames = ['', 'Rainbow Wave', 'Inward Arrows', 'Text Display', 'Breakout Game', 'Blinking Eye'];
                 document.getElementById('currentMode').textContent = modeNames[status.mode] || 'Unknown';
                 
                 // Update board name
@@ -548,27 +551,42 @@ void setupWebServer() {
 
   // Mode control endpoints
   server.on("/mode/1", HTTP_POST, [](AsyncWebServerRequest *request) {
+    extern bool autoCycle;
     MODE = 1;
+    autoCycle = false; // Disable auto-cycle when user manually selects mode
     Serial.println(F("Web: Mode 1 (rainbow)"));
     request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":1}");
   });
 
   server.on("/mode/2", HTTP_POST, [](AsyncWebServerRequest *request) {
+    extern bool autoCycle;
     MODE = 2;
+    autoCycle = false; // Disable auto-cycle when user manually selects mode
     Serial.println(F("Web: Mode 2 (arrows)"));
     request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":2}");
   });
 
   server.on("/mode/3", HTTP_POST, [](AsyncWebServerRequest *request) {
+    extern bool autoCycle;
     MODE = 3;
+    autoCycle = false; // Disable auto-cycle when user manually selects mode
     Serial.println(F("Web: Mode 3 (text)"));
     request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":3}");
   });
 
   server.on("/mode/4", HTTP_POST, [](AsyncWebServerRequest *request) {
+    extern bool autoCycle;
     MODE = 4;
+    autoCycle = false; // Disable auto-cycle when user manually selects mode
     Serial.println(F("Web: Mode 4 (breakout)"));
     request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":4}");
+  });
+  server.on("/mode/5", HTTP_POST, [](AsyncWebServerRequest *request) {
+    extern bool autoCycle;
+    MODE = 5;
+    autoCycle = false; // Disable auto-cycle when user manually selects mode
+    Serial.println(F("Web: Mode 5 (eye)"));
+    request->send(200, "application/json", "{\"status\":\"ok\",\"mode\":5}");
   });
 
   // Brightness control
