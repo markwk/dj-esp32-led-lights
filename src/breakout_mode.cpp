@@ -38,7 +38,7 @@ void drawBricks() {
 }
 
 void updateBall() {
-  // Simple ball physics
+  // Move
   float nx = ballX + ballVX;
   float ny = ballY + ballVY;
 
@@ -46,7 +46,20 @@ void updateBall() {
   if (nx < 1) { nx = 1; ballVX = -ballVX; }
   if (nx > WIDTH - 2) { nx = WIDTH - 2; ballVX = -ballVX; }
   if (ny < 1) { ny = 1; ballVY = -ballVY; }
-  if (ny > HEIGHT - 2) { ny = HEIGHT - 2; ballVY = -fabs(ballVY); }
+  if (ny > HEIGHT - 2) { ny = HEIGHT - 2; ballVY = -fabs(ballVY); } // bounce upward from bottom
+
+  // Brick collision (check cell the center moves into)
+  uint8_t cellX = (uint8_t)roundf(nx);
+  uint8_t cellY = (uint8_t)roundf(ny);
+  if (cellY < BRICK_ROWS * BRICK_H) {
+    uint8_t bc = cellX / BRICK_W;
+    uint8_t br = cellY / BRICK_H;
+    if (br < BRICK_ROWS && bc < BRICK_COLS && bricks[br][bc]) {
+      bricks[br][bc] = false;           // knock it out
+      ballVY = -ballVY;                 // simple bounce
+      ny = ballY + ballVY;              // apply after bounce
+    }
+  }
 
   ballX = nx; ballY = ny;
 }

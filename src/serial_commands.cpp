@@ -3,6 +3,7 @@
 #include "wifi_manager.h"
 #include "display_modes.h"
 #include "breakout_mode.h"
+#include "rainbow_mode.h"
 #include "led_matrix.h"
 #include <WiFi.h>
 #include <ArduinoOTA.h>
@@ -27,6 +28,7 @@ void printHelp(){
   Serial.println(F("rot p2 <0|90|180|270>   : rotate RIGHT panel"));
   Serial.println(F("flip left/top/serp      : flip RIGHT panel mapping"));
   Serial.println(F("reset bricks   : reset brick field (mode 4)"));
+  Serial.println(F("rain sat <0-255> | rain val <0-255> | rain speed <0.05-2.0> | rain dir +/-1"));
   Serial.println(F("\n=== WiFi & OTA Commands ==="));
   Serial.println(F("wifi status           : show WiFi connection status"));
   Serial.println(F("wifi connect          : connect to WiFi"));
@@ -77,6 +79,15 @@ void handleSerial(){
         } else if (line=="reset bricks"){ 
           resetBricks(); 
           Serial.println(F("Bricks reset")); 
+        } else if (line.startsWith("rain sat ")){ 
+          rainbowSat = (uint8_t)constrain(line.substring(9).toInt(),0,255); 
+        } else if (line.startsWith("rain val ")){ 
+          rainbowVal = (uint8_t)constrain(line.substring(9).toInt(),0,255); 
+        } else if (line.startsWith("rain speed ")){ 
+          rainbowSpeed = constrain(line.substring(11).toFloat(), 0.05f, 2.0f); 
+        } else if (line.startsWith("rain dir ")){ 
+          rainbowDir = (int8_t)constrain(line.substring(9).toInt(), -1, 1); 
+          if (rainbowDir==0) rainbowDir=1; 
         } else if (line=="cycle on"){  
           autoCycle = true;  
           Serial.println(F("autoCycle=ON")); 
