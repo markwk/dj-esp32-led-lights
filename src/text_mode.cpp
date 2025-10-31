@@ -4,12 +4,46 @@
 #include "multi_strip.h"
 #include "font.h"
 
+// Dynamic text variables
+String currentText = "HELLO";
+String textSequence[20]; // Support up to 20 words
+int sequenceWordCount = 0;
+int currentWordIndex = 0;
+uint32_t wordDuration = 2000; // 2 seconds per word
+uint32_t lastWordChangeTime = 0;
+bool sequenceActive = false;
+
 void initTextMode() {
-  // No specific initialization needed for text display
+  // Set up a default word sequence for immediate testing
+  String defaultWords[] = {"HI", "YOU", "READY", "TO", "SEE", "THE", "FUTURE", "?"};
+  setTextSequence(defaultWords, 8, 2000); // 2 seconds per word
+  startTextSequence();
+  
+  Serial.println("Text mode initialized with default sequence");
 }
 
 void updateTextMode() {
-  // Static text display - no updates needed
+  // Handle text sequence if active
+  if (sequenceActive && sequenceWordCount > 0) {
+    uint32_t now = millis();
+    
+    if (now - lastWordChangeTime >= wordDuration) {
+      currentWordIndex++;
+      
+      if (currentWordIndex >= sequenceWordCount) {
+        // Sequence finished
+        sequenceActive = false;
+        currentText = "?"; // End with question mark
+        Serial.println("Text sequence completed");
+      } else {
+        // Move to next word
+        currentText = textSequence[currentWordIndex];
+        lastWordChangeTime = now;
+        Serial.print("Text changed to: ");
+        Serial.println(currentText);
+      }
+    }
+  }
 }
 
 void drawTextMode() {
@@ -56,14 +90,64 @@ void drawTextMode() {
     }
     
   #else
-    // Original matrix mode
-    String text = "HELLO";
-    uint32_t color = HSV16(43690, 255, 200); // Cyan color
-    
-    int textWidth = text.length() * 6 - 1; // 5*6-1 = 29 pixels
-    int x = (WIDTH - textWidth) / 2;       // (32-29)/2 = 1.5 -> 1
-    int y = (HEIGHT - 7) / 2;              // (16-7)/2 = 4.5 -> 4
-    
-    drawText5x7(x, y, text, color);
+    // Original matrix mode - use dynamic text
+    if (currentText.length() > 0) {
+      uint32_t color = HSV16(43690, 255, 200); // Cyan color
+      
+      // Calculate text width (5 pixels per char + 1 space between)
+      int textWidth = currentText.length() * 6 - 1;
+      
+      // If text is too wide, start from left edge, otherwise center
+      int x = (textWidth > WIDTH) ? 0 : (WIDTH - textWidth) / 2;
+      int y = (HEIGHT - 7) / 2;
+      
+      // Ensure we don't go negative
+      if (x < 0) x = 0;
+      if (y < 0) y = 0;
+      
+      drawText5x7(x, y, currentText, color);
+    }
   #endif
+}
+
+// Dynamic text functions
+void setTextSequence(String words[], int wordCount, uint32_t wordDurationMs) {
+  if (wordCount > 20) wordCount = 20; // Limit to array size
+  
+  sequenceWordCount = wordCount;
+  wordDuration = wordDurationMs;
+  
+  for (int i = 0; i < wordCount; i++) {
+    textSequence[i] = words[i];
+  }
+  
+  currentWordIndex = 0;
+  currentText = (wordCount > 0) ? textSequence[0] : "HELLO";
+  lastWordChangeTime = millis();
+}
+
+void setCurrentText(String text) {
+  currentText = text;
+  sequenceActive = false; // Stop any running sequence
+}
+
+String getCurrentText() {
+  return currentText;
+}
+
+void startTextSequence() {
+  if (sequenceWordCount > 0) {
+    sequenceActive = true;
+    currentWordIndex = 0;
+    currentText = textSequence[0];
+    lastWordChangeTime = millis();
+  }
+}
+
+void stopTextSequence() {
+  sequenceActive = false;
+}
+
+bool isTextSequenceRunning() {
+  return sequenceActive;
 }

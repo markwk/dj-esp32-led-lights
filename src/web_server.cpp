@@ -7,6 +7,7 @@
 #include "rainbow_mode.h"
 #include "breakout_mode.h"
 #include "led_matrix.h"
+#include "text_mode.h"
 #include <ESPAsyncWebServer.h>
 #include <ArduinoJson.h>
 
@@ -80,8 +81,8 @@ arrows 6beats
 // Mesmerize: Long Eye Contact (30 sec)
 eye 60beats
 
-// Message: Text Display (12 sec)
-text 24beats
+// Message: Word by Word (15 sec)
+text('HI, YOU, READY, TO, SEE, THE, FUTURE, ?') 30beats
 
 // Energy: Rainbow Explosion (4 sec)
 rainbow 8beats
@@ -89,7 +90,7 @@ rainbow 8beats
 // Farewell: Final Eye Gaze (15 sec)
 eye 30beats
 
-// Total: ~84 seconds of pure visual storytelling</textarea>
+// Total: ~87 seconds of pure visual storytelling</textarea>
         <div>
             <button class="primary" onclick="runScript()">▶️ RUN</button>
             <button onclick="stopScript()">⏹️ STOP</button>
@@ -126,9 +127,14 @@ eye 30beats
         let beatCounter = 1;
         let beatInterval;
         
-        async function apiCall(url, method = 'GET') {
+        async function apiCall(url, method = 'GET', data = null) {
             try {
-                const response = await fetch(url, { method });
+                const options = { method };
+                if (data && method === 'POST') {
+                    options.body = new URLSearchParams(data);
+                    options.headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+                }
+                const response = await fetch(url, options);
                 return await response.json();
             } catch (error) {
                 console.error('API call failed:', error);
@@ -185,7 +191,22 @@ eye 30beats
                     let mode = 1;
                     if (command.includes('rainbow')) mode = 1;
                     else if (command.includes('arrow')) mode = 2;
-                    else if (command.includes('text')) mode = 3;
+                    else if (command.includes('text')) {
+                        mode = 3;
+                        // Check for text parameters
+                        const textMatch = line.match(/text\('([^']+)'\)/);
+                        if (textMatch) {
+                            const words = textMatch[1].split(',').map(w => w.trim());
+                            const beatTime = (60 / currentBPM) * 1000;
+                            const wordDuration = Math.max(1000, (beats * beatTime) / words.length);
+                            
+                            // Set custom text sequence
+                            await apiCall('/text/sequence', 'POST', {
+                                words: words.join(','),
+                                duration: wordDuration
+                            });
+                        }
+                    }
                     else if (command.includes('breakout')) mode = 4;
                     else if (command.includes('eye')) mode = 5;
                     
@@ -386,6 +407,64 @@ eye 30beats
     } else {
       request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"BPM must be between 60-180\"}");
     }
+  });
+
+  // Text sequence control endpoint
+  server.on("/text/sequence", HTTP_POST, [](AsyncWebServerRequest *request) {
+    if (request->hasParam("words", true)) {
+      String wordsParam = request->getParam("words", true)->value();
+      uint32_t duration = 2000; // Default 2 seconds
+      
+      if (request->hasParam("duration", true)) {
+        duration = request->getParam("duration", true)->value().toInt();
+        if (duration < 500) duration = 500; // Minimum 0.5 seconds
+        if (duration > 10000) duration = 10000; // Maximum 10 seconds
+      }
+      
+      // Parse comma-separated words
+      String words[20];
+      int wordCount = 0;
+      int start = 0;
+      
+      for (int i = 0; i <= wordsParam.length() && wordCount < 20; i++) {
+        if (i == wordsParam.length() || wordsParam.charAt(i) == ',') {
+          if (i > start) {
+            words[wordCount] = wordsParam.substring(start, i);
+            words[wordCount].trim();
+            if (words[wordCount].length() > 0) {
+              wordCount++;
+            }
+          }
+          start = i + 1;
+        }
+      }
+      
+      if (wordCount > 0) {
+        setTextSequence(words, wordCount, duration);
+        startTextSequence();
+        Serial.print(F("Web: Text sequence started with "));
+        Serial.print(wordCount);
+        Serial.println(F(" words"));
+        request->send(200, "application/json", "{\"status\":\"ok\",\"word_count\":" + String(wordCount) + ",\"duration\":" + String(duration) + "}");
+      } else {
+        request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"No valid words provided\"}");
+      }
+    } else {
+      request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Missing words parameter\"}");
+    }
+  });
+
+  // Text control endpoints
+  server.on("/text/start", HTTP_POST, [](AsyncWebServerRequest *request) {
+    startTextSequence();
+    Serial.println(F("Web: Text sequence started"));
+    request->send(200, "application/json", "{\"status\":\"ok\",\"action\":\"sequence_started\"}");
+  });
+
+  server.on("/text/stop", HTTP_POST, [](AsyncWebServerRequest *request) {
+    stopTextSequence();
+    Serial.println(F("Web: Text sequence stopped"));
+    request->send(200, "application/json", "{\"status\":\"ok\",\"action\":\"sequence_stopped\"}");
   });
 
   // Reset bricks
