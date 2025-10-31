@@ -1,6 +1,7 @@
 #include "breakout_mode.h"
 #include "config.h"
 #include "led_matrix.h"
+#include "multi_strip.h"
 
 // Breakout game variables
 bool bricks[BRICK_ROWS][BRICK_COLS];
@@ -19,8 +20,77 @@ void updateBreakoutMode() {
 }
 
 void drawBreakoutMode() {
-  drawBricks();
-  drawBall();
+  #if HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
+    // Dual strip mode: show remaining bricks as colored segments
+    int totalBricks = BRICK_ROWS * BRICK_COLS;
+    int remainingBricks = 0;
+    
+    // Count remaining bricks
+    for (uint8_t r = 0; r < BRICK_ROWS; r++) {
+      for (uint8_t c = 0; c < BRICK_COLS; c++) {
+        if (bricks[r][c]) remainingBricks++;
+      }
+    }
+    
+    // Calculate how many LEDs to light based on remaining bricks
+    int ledsToLight1 = map(remainingBricks, 0, totalBricks, 0, STRIP1_LENGTH);
+    int ledsToLight2 = map(remainingBricks, 0, totalBricks, 0, STRIP2_LENGTH);
+    
+    // Color changes as fewer bricks remain (green -> yellow -> red)
+    uint16_t hue;
+    if (remainingBricks > totalBricks * 0.7) {
+      hue = 21845; // Green
+    } else if (remainingBricks > totalBricks * 0.3) {
+      hue = 10922; // Yellow
+    } else {
+      hue = 0; // Red
+    }
+    
+    // Add pulsing effect when few bricks remain
+    uint8_t brightness = 200;
+    if (remainingBricks < totalBricks * 0.2) {
+      brightness = (uint8_t)(150 + 105 * sin((millis() / 200.0) * 2 * PI));
+    }
+    
+    uint32_t brickColor = multiStrip.HSV16(hue, 255, brightness);
+    
+    // Light up LEDs representing remaining bricks
+    for (int i = 0; i < STRIP1_LENGTH; i++) {
+      if (i < ledsToLight1) {
+        multiStrip.setStripPixel(1, i, brickColor);
+      }
+    }
+    
+    for (int i = 0; i < STRIP2_LENGTH; i++) {
+      if (i < ledsToLight2) {
+        multiStrip.setStripPixel(2, i, brickColor);
+      }
+    }
+    
+    // Add sparkle effect when hitting bricks
+    static uint32_t lastHitTime = 0;
+    static bool showSparkle = false;
+    if (millis() - lastHitTime < 500) {
+      showSparkle = true;
+    } else {
+      showSparkle = false;
+    }
+    
+    if (showSparkle) {
+      // Random sparkles on both strips
+      for (int i = 0; i < 5; i++) {
+        int pos1 = random(min(ledsToLight1, STRIP1_LENGTH));
+        int pos2 = random(min(ledsToLight2, STRIP2_LENGTH));
+        multiStrip.setStripPixel(1, pos1, multiStrip.RGB(255, 255, 255));
+        multiStrip.setStripPixel(2, pos2, multiStrip.RGB(255, 255, 255));
+      }
+    }
+    
+  #else
+    // Original matrix mode
+    drawBricks();
+    drawBall();
+  #endif
 }
 
 void drawBricks() {

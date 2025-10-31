@@ -1,8 +1,8 @@
-# 🌈 ESP32 LED Matrix Controller
+# 🌈 ESP32 LED Display Controller
 
-A beautiful 32x16 LED matrix display with 4 animated modes, WiFi connectivity, and wireless programming capabilities.
+A modular ESP32 LED controller supporting multiple hardware configurations with WiFi connectivity and wireless programming capabilities.
 
-![ESP32 LED Matrix](https://img.shields.io/badge/ESP32-LED%20Matrix-blue?style=for-the-badge&logo=espressif)
+![ESP32 LED Matrix](https://img.shields.io/badge/ESP32-LED%20Display-blue?style=for-the-badge&logo=espressif)
 ![PlatformIO](https://img.shields.io/badge/PlatformIO-Compatible-orange?style=for-the-badge&logo=platformio)
 ![WiFi OTA](https://img.shields.io/badge/WiFi-OTA%20Updates-green?style=for-the-badge&logo=wifi)
 
@@ -16,12 +16,27 @@ Transform your ESP32 into a mesmerizing LED display that cycles through beautifu
 
 All controllable wirelessly via WiFi with professional OTA (Over-The-Air) updates!
 
-## 🛠️ What You Need
+## 🎛️ Hardware Configurations
 
-- **ESP32 Dev Board** (any variant)
-- **32x16 LED Matrix** (two 16x16 WS2812B/NeoPixel panels side-by-side)
-- **Jumper Wire** (LED data to GPIO 14)
-- **5V Power Supply** (for LED matrix - can be shared with ESP32)
+This project supports multiple hardware setups with automatic configuration:
+
+### Configuration 1: 32x16 LED Matrix (Original)
+- **ESP32 Dev Board** + **32x16 LED Matrix** (two 16x16 WS2812B panels)
+- **Pin**: GPIO 14 for LED data
+- **Hostname**: `esp32-lights.local`
+- **Use Case**: Wall-mounted display, room lighting
+
+### Configuration 2: Dual LED Strips + Motion Sensor (New)
+- **ESP32 Dev Board** + **Two LED Strips** + **PIR Motion Sensor**
+- **Strip 1**: GPIO 14 (150 LEDs)
+- **Strip 2**: GPIO 13 (150 LEDs)  
+- **Motion**: GPIO 27 (PIR sensor)
+- **Hostname**: `esp32-lights-dual.local`
+- **Use Case**: Interactive room lighting, under-cabinet lights
+
+### Configuration 3: Mixed Setup (Future)
+- **32x16 Matrix** + **Additional Strip** + **Motion Sensor**
+- **Best of both worlds**: Matrix display + extra lighting
 
 ## 🚀 Quick Start
 
@@ -33,22 +48,36 @@ build_flags =
     -DWIFI_PASSWORD="YourPassword"
 ```
 
-### 2. First Upload (USB Cable)
-```bash
-# Clone and navigate to project
-cd esp32-lights
+### 2. Choose Your Hardware Configuration
 
-# Build and upload via USB
+#### For 32x16 LED Matrix (Original)
+```bash
+# First USB upload
 pio run --environment esp32dev --target upload
 
-# Watch the magic happen
-pio device monitor
+# Future wireless uploads
+pio run --environment esp32dev-ota --target upload
+
+# Access web interface
+open http://esp32-lights.local/
 ```
 
-### 3. Future Updates (Wireless! 🎉)
+#### For Dual LED Strips + Motion Sensor (New Board)
 ```bash
-# Upload wirelessly after first setup
-pio run --environment esp32dev-ota --target upload
+# First USB upload  
+pio run --environment esp32dev-dualstrip --target upload
+
+# Future wireless uploads (after adding OTA environment)
+pio run --environment esp32dev-dualstrip-ota --target upload
+
+# Access web interface
+open http://esp32-lights-dual.local/
+```
+
+### 3. Monitor Your Device
+```bash
+# Watch the magic happen
+pio device monitor
 ```
 
 ## 🎮 How to Control

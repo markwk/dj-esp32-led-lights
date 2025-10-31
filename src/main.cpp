@@ -139,13 +139,15 @@ void loop(){
   if (now - lastMs < frameDelayMs) return;
   lastMs = now;
 
-  // Simple LED test for dual-strip mode
+  // Clear and run current mode using new orchestration
+  clearAll();
+  runCurrentMode();
+  
+  // Show on appropriate hardware
   #if HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
-    testDualStrips();
+    multiStrip.showAll();
   #else
-    // Clear and run current mode using new orchestration
-    clearAll();
-    runCurrentMode();
-    strip.show();
+    multiStrip.showAll();  // Use multiStrip for matrix mode too
+    // strip.show();  // Legacy strip - kept as backup
   #endif
 }

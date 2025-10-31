@@ -62,6 +62,7 @@ void runCurrentMode() {
   context.frameTime = millis();
   context.isMatrixMode = multiStrip.getIsMatrixMode();
   
+  // Use standard mode functions (motion detection disabled for now)
   updateDisplayMode(MODE);
   drawDisplayMode(MODE);
 }

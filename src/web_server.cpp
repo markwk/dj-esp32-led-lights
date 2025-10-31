@@ -20,148 +20,260 @@ void setupWebServer() {
     return;
   }
 
-  // Root endpoint - full web interface
+  // Root endpoint - Visual DJ interface
   server.on("/", HTTP_GET, [](AsyncWebServerRequest *request) {
     String html = R"HTML(<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>🌈 ESP32 LED Matrix Controller</title>
+    <title>🎛️ LED Visual DJ</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         body { 
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: radial-gradient(circle at 30% 70%, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh; color: white; overflow-x: hidden;
+        }
+        .dj-console { 
+            max-width: 1200px; margin: 0 auto; padding: 20px;
+            display: grid; grid-template-columns: 1fr 350px; gap: 30px;
+            min-height: 100vh;
+        }
+        
+        /* Main Control Area */
+        .main-controls { display: flex; flex-direction: column; gap: 25px; }
+        .dj-header { 
+            text-align: center; padding: 30px; 
+            background: linear-gradient(135deg, rgba(139, 69, 19, 0.3) 0%, rgba(255, 140, 0, 0.2) 100%);
+            border-radius: 20px; border: 2px solid rgba(255, 140, 0, 0.3);
+        }
+        .dj-header h1 { 
+            font-size: 3rem; font-weight: 800; 
+            background: linear-gradient(45deg, #ff8c00, #ffd700, #ff6347);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .dj-header p { opacity: 0.8; font-size: 1.1rem; }
+        
+        /* Pattern Deck */
+        .pattern-deck { 
+            background: linear-gradient(135deg, rgba(50, 50, 70, 0.8) 0%, rgba(30, 30, 50, 0.9) 100%);
+            backdrop-filter: blur(15px); border-radius: 20px; padding: 30px;
+            border: 2px solid rgba(100, 255, 218, 0.3); position: relative;
+        }
+        .pattern-deck::before {
+            content: ''; position: absolute; top: -2px; left: -2px; right: -2px; bottom: -2px;
+            background: linear-gradient(45deg, #64ffda, #1de9b6, #00bcd4);
+            border-radius: 20px; z-index: -1; opacity: 0.1;
+        }
+        .deck-title { 
+            font-size: 1.5rem; font-weight: 700; margin-bottom: 20px;
+            color: #64ffda; text-transform: uppercase; letter-spacing: 2px;
+        }
+        .pattern-grid { 
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; margin-bottom: 30px;
+        }
+        .pattern-btn { 
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh; color: white; padding: 20px;
+            border: none; color: white; padding: 20px; border-radius: 15px;
+            font-size: 1.1rem; font-weight: 600; cursor: pointer;
+            transition: all 0.3s ease; position: relative; overflow: hidden;
         }
-        .container { max-width: 800px; margin: 0 auto; }
-        .header { text-align: center; margin-bottom: 40px; }
-        .header h1 { font-size: 2.5rem; margin-bottom: 10px; }
-        .status-card, .control-card { 
-            background: rgba(255,255,255,0.1); backdrop-filter: blur(10px);
-            border-radius: 15px; padding: 25px; margin-bottom: 25px;
-            border: 1px solid rgba(255,255,255,0.2);
+        .pattern-btn:hover { 
+            transform: translateY(-3px) scale(1.02); 
+            box-shadow: 0 15px 30px rgba(102, 126, 234, 0.4);
         }
-        .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
-        .status-item { text-align: center; padding: 15px; background: rgba(255,255,255,0.1); border-radius: 10px; }
-        .status-value { font-size: 1.5rem; font-weight: bold; color: #4ade80; }
-        .mode-buttons { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 25px; }
-        .btn { 
-            background: linear-gradient(45deg, #4ade80, #22d3ee); border: none; color: white;
-            padding: 15px 20px; border-radius: 10px; font-size: 1rem; font-weight: 600;
-            cursor: pointer; transition: all 0.3s ease; position: relative; overflow: hidden;
+        .pattern-btn.active { 
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 0 30px rgba(240, 147, 251, 0.6);
         }
-        .btn:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
-        .btn:active { transform: translateY(0); }
-        .btn.active { background: linear-gradient(45deg, #f59e0b, #ef4444); }
-        .slider-group { margin-bottom: 20px; }
-        .slider-group label { display: block; margin-bottom: 8px; font-weight: 600; }
-        .slider { width: 100%; height: 8px; border-radius: 5px; background: rgba(255,255,255,0.3);
-                 outline: none; -webkit-appearance: none; }
-        .slider::-webkit-slider-thumb { 
-            appearance: none; width: 20px; height: 20px; border-radius: 50%;
-            background: #4ade80; cursor: pointer;
+        
+        /* Visual Controls */
+        .visual-controls { 
+            background: linear-gradient(135deg, rgba(70, 30, 70, 0.8) 0%, rgba(50, 20, 50, 0.9) 100%);
+            backdrop-filter: blur(15px); border-radius: 20px; padding: 30px;
+            border: 2px solid rgba(255, 105, 180, 0.3);
         }
-        .control-row { display: flex; gap: 15px; align-items: center; margin-bottom: 15px; }
-        .control-row label { min-width: 120px; font-weight: 600; }
-        .btn-small { padding: 8px 16px; font-size: 0.9rem; }
-        .rainbow-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; }
-        .loading { opacity: 0.6; pointer-events: none; }
-        .success { background: linear-gradient(45deg, #22c55e, #16a34a) !important; }
-        .error { background: linear-gradient(45deg, #ef4444, #dc2626) !important; }
+        .control-section { margin-bottom: 25px; }
+        .control-label { 
+            font-size: 1.2rem; font-weight: 600; margin-bottom: 15px;
+            color: #ff69b4; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .slider-container { position: relative; margin-bottom: 20px; }
+        .visual-slider { 
+            width: 100%; height: 12px; border-radius: 6px;
+            background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3);
+            outline: none; -webkit-appearance: none; cursor: pointer;
+        }
+        .visual-slider::-webkit-slider-thumb { 
+            appearance: none; width: 24px; height: 24px; border-radius: 50%;
+            background: linear-gradient(45deg, #fff, #f0f0f0);
+            border: 3px solid #333; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+        }
+        .slider-value { 
+            position: absolute; right: 0; top: -25px; 
+            background: rgba(0,0,0,0.7); padding: 3px 8px; border-radius: 5px;
+            font-size: 0.9rem; font-weight: 600;
+        }
+        
+        /* Side Panel */
+        .side-panel { display: flex; flex-direction: column; gap: 20px; }
+        .status-panel, .config-panel { 
+            background: linear-gradient(135deg, rgba(40, 40, 60, 0.8) 0%, rgba(20, 20, 40, 0.9) 100%);
+            backdrop-filter: blur(15px); border-radius: 15px; padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .panel-title { 
+            font-size: 1.1rem; font-weight: 600; margin-bottom: 15px;
+            color: #ffd700; text-transform: uppercase; letter-spacing: 1px;
+        }
+        .status-grid { display: grid; gap: 10px; }
+        .status-item { 
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 8px 12px; background: rgba(255,255,255,0.05); border-radius: 8px;
+        }
+        .status-label { font-size: 0.9rem; opacity: 0.8; }
+        .status-value { font-weight: 600; color: #4ade80; }
+        
+        /* Configuration (Hidden by default) */
+        .config-toggle { 
+            background: linear-gradient(45deg, #4a5568, #2d3748); border: none; color: white;
+            padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; cursor: pointer;
+            transition: all 0.3s ease; margin-bottom: 15px;
+        }
+        .config-content { display: none; }
+        .config-content.show { display: block; }
+        .config-grid { display: grid; gap: 10px; }
+        .config-btn { 
+            background: rgba(255,255,255,0.1); border: none; color: white;
+            padding: 8px 12px; border-radius: 6px; font-size: 0.8rem; cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .config-btn:hover { background: rgba(255,255,255,0.2); }
+        
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .dj-console { grid-template-columns: 1fr; gap: 20px; }
+            .pattern-grid { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="header">
-            <h1>🌈 ESP32 LED Matrix</h1>
-            <p>Real-time LED Pattern Controller</p>
-        </div>
+    <div class="dj-console">
+        <div class="main-controls">
+            <div class="dj-header">
+                <h1>🎛️ LED VISUAL DJ</h1>
+                <p>Create • Mix • Visualize</p>
+            </div>
 
-        <div class="status-card">
-            <h2>📊 System Status</h2>
-            <div class="status-grid">
-                <div class="status-item">
-                    <div>Current Mode</div>
-                    <div class="status-value" id="currentMode">-</div>
+            <!-- Pattern Selection Deck -->
+            <div class="pattern-deck">
+                <div class="deck-title">🎨 Pattern Deck</div>
+                <div class="pattern-grid">
+                    <button class="pattern-btn" onclick="setMode(1)">
+                        🌈<br>Rainbow Wave
+                    </button>
+                    <button class="pattern-btn" onclick="setMode(2)">
+                        ➡️<br>Inward Arrows
+                    </button>
+                    <button class="pattern-btn" onclick="setMode(3)">
+                        📝<br>Text Display
+                    </button>
+                    <button class="pattern-btn" onclick="setMode(4)">
+                        🧱<br>Breakout Game
+                    </button>
                 </div>
-                <div class="status-item">
-                    <div>Brightness</div>
-                    <div class="status-value" id="currentBrightness">-</div>
+            </div>
+
+            <!-- Visual Controls -->
+            <div class="visual-controls">
+                <div class="control-section">
+                    <div class="control-label">🔆 Master Brightness</div>
+                    <div class="slider-container">
+                        <input type="range" id="brightness" class="visual-slider" min="5" max="255" value="70"
+                               oninput="updateBrightness(this.value)">
+                        <div class="slider-value" id="brightnessValue">70</div>
+                    </div>
                 </div>
-                <div class="status-item">
-                    <div>Auto Cycle</div>
-                    <div class="status-value" id="autoCycle">-</div>
+
+                <div class="control-section">
+                    <div class="control-label">🌈 Color Intensity</div>
+                    <div class="slider-container">
+                        <input type="range" id="rainbowSat" class="visual-slider" min="0" max="255" value="255"
+                               oninput="updateRainbowSat(this.value)">
+                        <div class="slider-value" id="rainbowSatValue">255</div>
+                    </div>
                 </div>
-                <div class="status-item">
-                    <div>WiFi</div>
-                    <div class="status-value" id="wifiStatus">-</div>
+
+                <div class="control-section">
+                    <div class="control-label">✨ Color Brightness</div>
+                    <div class="slider-container">
+                        <input type="range" id="rainbowVal" class="visual-slider" min="0" max="255" value="120"
+                               oninput="updateRainbowVal(this.value)">
+                        <div class="slider-value" id="rainbowValValue">120</div>
+                    </div>
                 </div>
-                <div class="status-item">
-                    <div>Debug Mode</div>
-                    <div class="status-value" id="debugMode">-</div>
-                </div>
-                <div class="status-item">
-                    <div>Motion Sensor</div>
-                    <div class="status-value" id="motionSensor">-</div>
+
+                <div class="control-section">
+                    <div class="control-label">🔄 Auto Pattern Cycle</div>
+                    <div class="pattern-grid">
+                        <button class="pattern-btn" onclick="toggleCycle(true)">🔛 Enable</button>
+                        <button class="pattern-btn" onclick="toggleCycle(false)">🔲 Disable</button>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <div class="control-card">
-            <h2>🎨 Display Modes</h2>
-            <div class="mode-buttons">
-                <button class="btn" onclick="setMode(1)">🌈 Rainbow Flow</button>
-                <button class="btn" onclick="setMode(2)">➡️ Inward Arrows</button>
-                <button class="btn" onclick="setMode(3)">📝 Text Display</button>
-                <button class="btn" onclick="setMode(4)">🎮 Breakout Game</button>
-            </div>
-        </div>
-
-        <div class="control-card">
-            <h2>⚙️ Controls</h2>
-            
-            <div class="slider-group">
-                <label for="brightness">💡 Brightness: <span id="brightnessValue">128</span></label>
-                <input type="range" id="brightness" class="slider" min="0" max="255" value="128" 
-                       oninput="updateBrightness(this.value)">
-            </div>
-
-            <div class="control-row">
-                <label>🔄 Auto Cycle:</label>
-                <button class="btn btn-small" onclick="setCycle(true)">Enable</button>
-                <button class="btn btn-small" onclick="setCycle(false)">Disable</button>
-            </div>
-
-            <div class="control-row">
-                <label>🎮 Game Reset:</label>
-                <button class="btn btn-small" onclick="resetBricks()">Reset Bricks</button>
-            </div>
-        </div>
-
-        <div class="control-card">
-            <h2>🔧 Debug & Sensor Controls</h2>
-            <div class="mode-buttons">
-                <button class="btn" onclick="toggleDebug(true)">🐛 Enable Debug</button>
-                <button class="btn" onclick="toggleDebug(false)">🐛 Disable Debug</button>
-                <button class="btn" onclick="toggleMotion(true)">👁️ Enable Motion</button>
-                <button class="btn" onclick="toggleMotion(false)">👁️ Disable Motion</button>
-            </div>
-        </div>
-
-        <div class="control-card">
-            <h2>🌈 Rainbow Settings</h2>
-            <div class="rainbow-controls">
-                <div class="slider-group">
-                    <label for="rainbowSat">Saturation: <span id="rainbowSatValue">255</span></label>
-                    <input type="range" id="rainbowSat" class="slider" min="0" max="255" value="255"
-                           oninput="updateRainbowSat(this.value)">
+        <!-- Side Panel -->
+        <div class="side-panel">
+            <!-- Status Panel -->
+            <div class="status-panel">
+                <div class="panel-title">📊 Live Status</div>
+                <div class="status-grid">
+                    <div class="status-item">
+                        <span class="status-label">Current Pattern</span>
+                        <span class="status-value" id="currentMode">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">WiFi</span>
+                        <span class="status-value" id="wifiStatus">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Motion Sensor</span>
+                        <span class="status-value" id="motionSensor">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Auto Cycle</span>
+                        <span class="status-value" id="autoCycle">-</span>
+                    </div>
                 </div>
-                <div class="slider-group">
-                    <label for="rainbowVal">Brightness: <span id="rainbowValValue">120</span></label>
-                    <input type="range" id="rainbowVal" class="slider" min="0" max="255" value="120"
-                           oninput="updateRainbowVal(this.value)">
+            </div>
+
+            <!-- Configuration Panel (Collapsible) -->
+            <div class="config-panel">
+                <div class="panel-title">⚙️ Configuration</div>
+                <button class="config-toggle" onclick="toggleConfig()">
+                    🔧 Show Advanced Settings
+                </button>
+                <div class="config-content" id="configContent">
+                    <div class="config-grid">
+                        <button class="config-btn" onclick="toggleDebug(true)">🐛 Enable Debug</button>
+                        <button class="config-btn" onclick="toggleDebug(false)">❌ Disable Debug</button>
+                        <button class="config-btn" onclick="toggleMotion(true)">👁️ Enable Motion</button>
+                        <button class="config-btn" onclick="toggleMotion(false)">🚫 Disable Motion</button>
+                        <button class="config-btn" onclick="resetBricks()">🎮 Reset Game</button>
+                    </div>
+                    <div class="status-grid" style="margin-top: 15px;">
+                        <div class="status-item">
+                            <span class="status-label">Debug Mode</span>
+                            <span class="status-value" id="debugMode">-</span>
+                        </div>
+                        <div class="status-item">
+                            <span class="status-label">Hardware</span>
+                            <span class="status-value" id="hardwareType">-</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -206,9 +318,24 @@ void setupWebServer() {
         }
 
         function updateModeButtons() {
-            document.querySelectorAll('.mode-buttons .btn').forEach((btn, index) => {
+            document.querySelectorAll('.pattern-btn').forEach((btn, index) => {
                 btn.classList.toggle('active', index + 1 === currentModeNum);
             });
+        }
+
+        // Configuration panel toggle
+        function toggleConfig() {
+            const content = document.getElementById('configContent');
+            const button = document.querySelector('.config-toggle');
+            const isVisible = content.classList.contains('show');
+            
+            if (isVisible) {
+                content.classList.remove('show');
+                button.textContent = '🔧 Show Advanced Settings';
+            } else {
+                content.classList.add('show');
+                button.textContent = '🔧 Hide Advanced Settings';
+            }
         }
 
         // Brightness control
@@ -219,7 +346,7 @@ void setupWebServer() {
         }
 
         // Cycle control
-        async function setCycle(enabled) {
+        async function toggleCycle(enabled) {
             const button = event.target;
             animateButton(button);
             await apiCall(`/cycle/${enabled ? 'on' : 'off'}`, 'POST');
@@ -269,9 +396,8 @@ void setupWebServer() {
                 currentModeNum = status.mode;
                 updateModeButtons();
                 
-                const modeNames = ['', 'Rainbow Flow', 'Inward Arrows', 'Text Display', 'Breakout Game'];
+                const modeNames = ['', 'Rainbow Wave', 'Inward Arrows', 'Text Display', 'Breakout Game'];
                 document.getElementById('currentMode').textContent = modeNames[status.mode] || 'Unknown';
-                document.getElementById('currentBrightness').textContent = status.brightness;
                 document.getElementById('autoCycle').textContent = status.cycle ? 'Enabled' : 'Disabled';
                 document.getElementById('wifiStatus').textContent = status.wifi_connected ? 'Connected' : 'Disconnected';
                 document.getElementById('debugMode').textContent = status.debug_mode ? 'Enabled' : 'Disabled';
@@ -282,6 +408,14 @@ void setupWebServer() {
                         (status.motion.detected ? 'Active ⚡' : 'Ready') : 
                         'Disabled';
                     document.getElementById('motionSensor').textContent = motionText;
+                }
+                
+                // Hardware type display
+                if (status.hardware) {
+                    const hwType = status.hardware.type === 1 ? 'Matrix 32x16' : 
+                                  status.hardware.type === 2 ? 'Dual Strip' : 
+                                  status.hardware.type === 3 ? 'Mixed Mode' : 'Unknown';
+                    document.getElementById('hardwareType').textContent = hwType;
                 }
                 
                 // Update sliders without triggering events
