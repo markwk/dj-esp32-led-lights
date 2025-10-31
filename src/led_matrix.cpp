@@ -1,7 +1,8 @@
 #include "led_matrix.h"
+#include "multi_strip.h"
 #include "config.h"
 
-// Global matrix object
+// Global matrix object (for backward compatibility)
 Adafruit_NeoPixel strip(NUM_LEDS, PIN_DATA, NEO_GRB + NEO_KHZ800);
 
 // Panel configuration variables
@@ -55,17 +56,25 @@ uint16_t XY(uint8_t gx, uint8_t gy) {
 }
 
 void setXY(uint8_t x, uint8_t y, uint32_t c){ 
-  strip.setPixelColor(XY(x,y), c); 
+  // Use multi-strip controller if available, otherwise fallback to original
+  if (multiStrip.getIsMatrixMode()) {
+    multiStrip.setXY(x, y, c);
+  } else {
+    strip.setPixelColor(XY(x,y), c); 
+  }
 }
 
 uint32_t RGB(uint8_t r,uint8_t g,uint8_t b){ 
-  return strip.Color(r,g,b); 
+  // Prefer multi-strip controller for color functions
+  return multiStrip.RGB(r, g, b);
 }
 
 uint32_t HSV16(uint16_t h, uint8_t s, uint8_t v){
-  return strip.gamma32(strip.ColorHSV(h, s, v));
+  // Prefer multi-strip controller for color functions
+  return multiStrip.HSV16(h, s, v);
 }
 
 void clearAll(){ 
-  for (uint16_t i=0; i<NUM_LEDS; i++) strip.setPixelColor(i,0); 
+  // Use multi-strip controller to clear all strips
+  multiStrip.clearAll();
 }

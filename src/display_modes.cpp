@@ -1,6 +1,8 @@
 #include "display_modes.h"
 #include "config.h"
 #include "led_matrix.h"
+#include "multi_strip.h"
+#include "motion_sensor.h"
 #include "rainbow_mode.h"
 #include "arrow_mode.h"
 #include "text_mode.h"
@@ -9,6 +11,9 @@
 // Mode management
 uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks
 uint8_t lastMODE = 0;
+
+// Debug mode
+bool debugMode = false;
 
 void initDisplayMode(uint8_t mode) {
   switch (mode) {
@@ -47,6 +52,16 @@ void handleModeChange() {
 
 void runCurrentMode() {
   handleModeChange();
+  
+  // Create mode context for enhanced modes
+  ModeContext context;
+  context.strips = &multiStrip;
+  context.motionDetected = isMotionDetected();
+  context.timeSinceMotion = getTimeSinceMotion();
+  context.debugMode = debugMode;
+  context.frameTime = millis();
+  context.isMatrixMode = multiStrip.getIsMatrixMode();
+  
   updateDisplayMode(MODE);
   drawDisplayMode(MODE);
 }

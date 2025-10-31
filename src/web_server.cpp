@@ -2,6 +2,8 @@
 #include "config.h"
 #include "wifi_manager.h"
 #include "display_modes.h"
+#include "motion_sensor.h"
+#include "multi_strip.h"
 #include "rainbow_mode.h"
 #include "breakout_mode.h"
 #include "led_matrix.h"
@@ -96,6 +98,14 @@ void setupWebServer() {
                     <div>WiFi</div>
                     <div class="status-value" id="wifiStatus">-</div>
                 </div>
+                <div class="status-item">
+                    <div>Debug Mode</div>
+                    <div class="status-value" id="debugMode">-</div>
+                </div>
+                <div class="status-item">
+                    <div>Motion Sensor</div>
+                    <div class="status-value" id="motionSensor">-</div>
+                </div>
             </div>
         </div>
 
@@ -127,6 +137,16 @@ void setupWebServer() {
             <div class="control-row">
                 <label>🎮 Game Reset:</label>
                 <button class="btn btn-small" onclick="resetBricks()">Reset Bricks</button>
+            </div>
+        </div>
+
+        <div class="control-card">
+            <h2>🔧 Debug & Sensor Controls</h2>
+            <div class="mode-buttons">
+                <button class="btn" onclick="toggleDebug(true)">🐛 Enable Debug</button>
+                <button class="btn" onclick="toggleDebug(false)">🐛 Disable Debug</button>
+                <button class="btn" onclick="toggleMotion(true)">👁️ Enable Motion</button>
+                <button class="btn" onclick="toggleMotion(false)">👁️ Disable Motion</button>
             </div>
         </div>
 
@@ -224,6 +244,24 @@ void setupWebServer() {
             await apiCall(`/rainbow/val/${value}`, 'POST');
         }
 
+        // Debug mode controls
+        async function toggleDebug(enable) {
+            const endpoint = enable ? '/debug/on' : '/debug/off';
+            const response = await apiCall(endpoint, 'POST');
+            if (response && response.status === 'ok') {
+                updateStatus(); // Refresh status display
+            }
+        }
+
+        // Motion sensor controls
+        async function toggleMotion(enable) {
+            const endpoint = enable ? '/motion/enable' : '/motion/disable';
+            const response = await apiCall(endpoint, 'POST');
+            if (response && response.status === 'ok') {
+                updateStatus(); // Refresh status display
+            }
+        }
+
         // Status updates
         async function updateStatus() {
             const status = await apiCall('/status');
@@ -236,6 +274,15 @@ void setupWebServer() {
                 document.getElementById('currentBrightness').textContent = status.brightness;
                 document.getElementById('autoCycle').textContent = status.cycle ? 'Enabled' : 'Disabled';
                 document.getElementById('wifiStatus').textContent = status.wifi_connected ? 'Connected' : 'Disconnected';
+                document.getElementById('debugMode').textContent = status.debug_mode ? 'Enabled' : 'Disabled';
+                
+                // Motion sensor status with detection indicator
+                if (status.motion) {
+                    const motionText = status.motion.enabled ? 
+                        (status.motion.detected ? 'Active ⚡' : 'Ready') : 
+                        'Disabled';
+                    document.getElementById('motionSensor').textContent = motionText;
+                }
                 
                 // Update sliders without triggering events
                 document.getElementById('brightness').value = status.brightness;
@@ -269,10 +316,27 @@ void setupWebServer() {
     doc["web_server_enabled"] = webServerEnabled;
     doc["brightness"] = strip.getBrightness();
     doc["cycle"] = autoCycle;
+    doc["debug_mode"] = debugMode;
     doc["rainbow"]["sat"] = rainbowSat;
     doc["rainbow"]["val"] = rainbowVal;
     doc["rainbow"]["speed"] = rainbowSpeed;
     doc["rainbow"]["dir"] = rainbowDir;
+    
+    // Motion sensor info
+    doc["motion"]["enabled"] = motionSensorEnabled;
+    doc["motion"]["detected"] = isMotionDetected();
+    doc["motion"]["time_since"] = getTimeSinceMotion();
+    
+    // Hardware configuration info
+    doc["hardware"]["type"] = HARDWARE_TYPE;
+    doc["hardware"]["matrix_mode"] = multiStrip.getIsMatrixMode();
+    doc["hardware"]["strip1_length"] = STRIP1_LENGTH;
+    #if STRIP2_ENABLED
+    doc["hardware"]["strip2_length"] = STRIP2_LENGTH;
+    doc["hardware"]["strip2_enabled"] = true;
+    #else
+    doc["hardware"]["strip2_enabled"] = false;
+    #endif
     
     String response;
     serializeJson(doc, response);
@@ -367,6 +431,52 @@ void setupWebServer() {
     JsonDocument doc;
     doc["status"] = "ok";
     doc["rainbow_val"] = rainbowVal;
+    String response;
+    serializeJson(doc, response);
+    request->send(200, "application/json", response);
+  });
+
+  // Debug mode toggle endpoints
+  server.on("/debug/on", HTTP_POST, [](AsyncWebServerRequest *request) {
+    debugMode = true;
+    Serial.println(F("Web: Debug mode enabled"));
+    JsonDocument doc;
+    doc["status"] = "ok";
+    doc["debug_mode"] = true;
+    String response;
+    serializeJson(doc, response);
+    request->send(200, "application/json", response);
+  });
+
+  server.on("/debug/off", HTTP_POST, [](AsyncWebServerRequest *request) {
+    debugMode = false;
+    Serial.println(F("Web: Debug mode disabled"));
+    JsonDocument doc;
+    doc["status"] = "ok";
+    doc["debug_mode"] = false;
+    String response;
+    serializeJson(doc, response);
+    request->send(200, "application/json", response);
+  });
+
+  // Motion sensor control endpoints
+  server.on("/motion/enable", HTTP_POST, [](AsyncWebServerRequest *request) {
+    enableMotionSensor(true);
+    Serial.println(F("Web: Motion sensor enabled"));
+    JsonDocument doc;
+    doc["status"] = "ok";
+    doc["motion_enabled"] = motionSensorEnabled;
+    String response;
+    serializeJson(doc, response);
+    request->send(200, "application/json", response);
+  });
+
+  server.on("/motion/disable", HTTP_POST, [](AsyncWebServerRequest *request) {
+    enableMotionSensor(false);
+    Serial.println(F("Web: Motion sensor disabled"));
+    JsonDocument doc;
+    doc["status"] = "ok";
+    doc["motion_enabled"] = motionSensorEnabled;
     String response;
     serializeJson(doc, response);
     request->send(200, "application/json", response);
