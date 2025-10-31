@@ -1,0 +1,139 @@
+#include "serial_commands.h"
+#include "config.h"
+#include "wifi_manager.h"
+#include "display_modes.h"
+#include "led_matrix.h"
+#include <WiFi.h>
+#include <ArduinoOTA.h>
+
+// Timing variables
+bool autoCycle = true;
+uint32_t cycleIntervalMs = DEFAULT_CYCLE_INTERVAL;
+uint32_t lastModeSwitchMs = 0;
+uint16_t frameDelayMs = DEFAULT_FRAME_DELAY;
+
+void printHelp(){
+  Serial.println(F("\n=== 32x16 Modes Framework ==="));
+  Serial.println(F("cycle on|off          : enable/disable auto mode rotate"));
+  Serial.println(F("cycle <ms>            : set interval (e.g., 10000 = 10s)"));
+  Serial.println(F("m 1            : Mode 1 = rainbow flow"));
+  Serial.println(F("m 2            : Mode 2 = inward arrows"));
+  Serial.println(F("m 3            : Mode 3 = text display"));
+  Serial.println(F("m 4            : Mode 4 = bricks + ball"));
+  Serial.println(F("speed <ms>     : frame delay (e.g., 10..60)"));
+  Serial.println(F("b <0..255>     : brightness"));
+  Serial.println(F("rot p1 <0|90|180|270>   : rotate LEFT panel"));
+  Serial.println(F("rot p2 <0|90|180|270>   : rotate RIGHT panel"));
+  Serial.println(F("flip left/top/serp      : flip RIGHT panel mapping"));
+  Serial.println(F("reset bricks   : reset brick field (mode 4)"));
+  Serial.println(F("\n=== WiFi & OTA Commands ==="));
+  Serial.println(F("wifi status           : show WiFi connection status"));
+  Serial.println(F("wifi connect          : connect to WiFi"));
+  Serial.println(F("wifi disconnect       : disconnect from WiFi"));
+  Serial.println(F("ota enable            : enable OTA updates"));
+  Serial.println(F("ota disable           : disable OTA updates"));
+  Serial.println(F("ota status            : show OTA status"));
+  Serial.println(F("ip                    : show IP address"));
+  Serial.println(F("h                     : help"));
+}
+
+void handleSerial(){
+  static String line;
+  while (Serial.available()){
+    char ch = Serial.read();
+    if (ch=='\n' || ch=='\r'){
+      if (line.length()){
+        if (line=="h") {
+          printHelp();
+        }
+        else if (line=="m 1"){ MODE=1; Serial.println(F("Mode 1: rainbow")); }
+        else if (line=="m 2"){ MODE=2; Serial.println(F("Mode 2: arrows")); }
+        else if (line=="m 3"){ MODE=3; Serial.println(F("Mode 3: text")); }
+        else if (line=="m 4"){ MODE=4; Serial.println(F("Mode 4: bricks")); }
+        else if (line.startsWith("speed ")){
+          int v = line.substring(6).toInt();
+          frameDelayMs = (uint16_t) constrain(v, 5, 120);
+          Serial.print(F("frameDelayMs=")); Serial.println(frameDelayMs);
+        } else if (line.startsWith("b ")){
+          int v = constrain(line.substring(2).toInt(), 0, 255);
+          strip.setBrightness((uint8_t)v); strip.show();
+          Serial.print(F("brightness=")); Serial.println(v);
+        } else if (line.startsWith("rot p1 ")){
+          P1_ROT = (uint16_t) line.substring(7).toInt(); 
+          Serial.print(F("P1_ROT=")); Serial.println(P1_ROT);
+        } else if (line.startsWith("rot p2 ")){
+          P2_ROT = (uint16_t) line.substring(7).toInt(); 
+          Serial.print(F("P2_ROT=")); Serial.println(P2_ROT);
+        } else if (line=="flip left"){ 
+          P2_ORIGIN_LEFT ^= 1;  
+          Serial.print(F("P2_ORIGIN_LEFT=")); Serial.println(P2_ORIGIN_LEFT); 
+        } else if (line=="flip top"){  
+          P2_ORIGIN_TOP ^= 1;  
+          Serial.print(F("P2_ORIGIN_TOP="));  Serial.println(P2_ORIGIN_TOP); 
+        } else if (line=="flip serp"){ 
+          P2_SERPENTINE ^= 1; 
+          Serial.print(F("P2_SERPENTINE=")); Serial.println(P2_SERPENTINE); 
+        } else if (line=="reset bricks"){ 
+          resetBricks(); 
+          Serial.println(F("Bricks reset")); 
+        } else if (line=="cycle on"){  
+          autoCycle = true;  
+          Serial.println(F("autoCycle=ON")); 
+        } else if (line=="cycle off"){ 
+          autoCycle = false; 
+          Serial.println(F("autoCycle=OFF")); 
+        } else if (line.startsWith("cycle ")){
+          uint32_t v = (uint32_t)line.substring(6).toInt();
+          if (v >= 1000 && v <= 600000) { 
+            cycleIntervalMs = v; 
+            Serial.print(F("cycleIntervalMs=")); Serial.println(cycleIntervalMs); 
+          }
+        }
+        
+        // WiFi & OTA commands
+        else if (line=="wifi status"){
+          Serial.print(F("WiFi: ")); Serial.println(wifiConnected ? F("Connected") : F("Disconnected"));
+          if (wifiConnected) {
+            Serial.print(F("IP: ")); Serial.println(WiFi.localIP());
+            Serial.print(F("RSSI: ")); Serial.print(WiFi.RSSI()); Serial.println(F(" dBm"));
+          }
+        } else if (line=="wifi connect"){
+          setupWiFi();
+          if (wifiConnected && !otaEnabled) setupOTA();
+        } else if (line=="wifi disconnect"){
+          WiFi.disconnect();
+          wifiConnected = false;
+          otaEnabled = false;
+          Serial.println(F("WiFi disconnected"));
+        } else if (line=="ota enable"){
+          if (wifiConnected) {
+            setupOTA();
+          } else {
+            Serial.println(F("WiFi not connected. Connect first."));
+          }
+        } else if (line=="ota disable"){
+          ArduinoOTA.end();
+          otaEnabled = false;
+          Serial.println(F("OTA disabled"));
+        } else if (line=="ota status"){
+          Serial.print(F("OTA: ")); Serial.println(otaEnabled ? F("Enabled") : F("Disabled"));
+          if (otaEnabled) {
+            Serial.print(F("Hostname: ")); Serial.print(OTA_HOSTNAME); Serial.println(F(".local"));
+          }
+        } else if (line=="ip"){
+          if (wifiConnected) {
+            Serial.print(F("IP: ")); Serial.println(WiFi.localIP());
+          } else {
+            Serial.println(F("WiFi not connected"));
+          }
+        }
+        else { 
+          Serial.println(F("(unknown) type 'h'")); 
+        }
+        line = "";
+      }
+    } else {
+      if (line.length() < 64) line += ch;
+    }
+  }
+}
