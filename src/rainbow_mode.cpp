@@ -24,104 +24,122 @@ void updateRainbowMode() {
 
 void drawRainbowMode() {
   #if HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
-    // Dramatic dual strip mode with complex wave patterns and bidirectional flow
-    static uint16_t waveOffset1 = 0;
-    static uint16_t waveOffset2 = 0;
-    static uint32_t colorCycle = 0;
+    // Advanced rainbow algorithm inspired by performance-modes-test
     uint32_t timeBase = millis();
     
-    // Multiple wave speeds for complexity
-    waveOffset1 += 3;  // Fast forward wave
-    waveOffset2 -= 2;  // Slower reverse wave
-    colorCycle += 150; // Color evolution
+    // Dynamic parameters that evolve over time
+    rainbowBaseHue = (rainbowBaseHue + (uint16_t)(rainbowSpeed * 256 * rainbowDir)) % 65535;
     
+    // Strip 1: Advanced diagonal phase pattern
     for (int i = 0; i < STRIP1_LENGTH; i++) {
-      // Complex wave combination with multiple frequencies
-      float wave1 = sin((i / 8.0) + (timeBase / 600.0));           // Main wave
-      float wave2 = sin((i / 3.0) + (timeBase / 400.0) + PI);      // Counter wave
-      float wave3 = sin((i / 15.0) + (timeBase / 1200.0));         // Slow base wave
+      // Multi-frequency wave system from example code
+      float phase = (i * 0.05f) + (timeBase * 0.001f); // Base phase
       
-      // Combine waves for complex brightness patterns
-      float combinedWave = (wave1 * 0.4 + wave2 * 0.3 + wave3 * 0.3);
-      uint8_t brightness = (uint8_t)(140 + 80 * combinedWave);
+      // Three-layer wave combination for complexity
+      float wave1 = sin(phase * 3.0f);                    // High frequency detail
+      float wave2 = sin(phase * 1.2f + PI * 0.5f);        // Medium frequency flow
+      float wave3 = cos(phase * 0.8f + PI);               // Low frequency base
       
-      // Multi-layer hue calculation
-      uint16_t baseHue = rainbowBaseHue + colorCycle;
-      uint16_t positionHue = i * 2000;  // Position-based hue gradient
-      uint16_t wave1Hue = (uint16_t)(waveOffset1 * 400 + wave1 * 8000);  // Forward wave
-      uint16_t wave2Hue = (uint16_t)(waveOffset2 * 300 + wave2 * 6000);  // Reverse wave
+      // Advanced color calculation with position-dependent phase
+      uint16_t hue = rainbowBaseHue + 
+                     (i * 350) +                         // Position gradient
+                     (uint16_t)(wave1 * 8000) +          // Fast wave modulation
+                     (uint16_t)(wave2 * 4000) +          // Medium wave modulation
+                     (uint16_t)(wave3 * 2000);           // Slow wave base
       
-      uint16_t finalHue = baseHue + positionHue + wave1Hue + wave2Hue;
+      // Dynamic brightness with wave interference
+      float brightnessFactor = 0.7f + 0.3f * (wave1 * 0.4f + wave2 * 0.4f + wave3 * 0.2f);
+      uint8_t brightness = (uint8_t)(rainbowVal * brightnessFactor);
       
-      // Dynamic saturation for more color variance
-      uint8_t saturation = (uint8_t)(200 + 50 * sin((i / 7.0) + (timeBase / 800.0)));
+      // Variable saturation for color depth
+      uint8_t saturation = (uint8_t)(200 + 55 * sin(phase * 2.5f + timeBase * 0.002f));
       
-      uint32_t color1 = multiStrip.HSV16(finalHue, saturation, brightness);
-      multiStrip.setStripPixel(1, i, color1);
+      multiStrip.setStripPixel(1, i, multiStrip.HSV16(hue, saturation, brightness));
     }
     
-    // Second strip with different wave patterns and opposite flow
+    // Strip 2: Counter-flowing pattern with different algorithm
     if (multiStrip.hasStrip(2)) {
       for (int i = 0; i < STRIP2_LENGTH; i++) {
-        // Different wave patterns for distinct look
-        float wave1 = sin((i / 6.0) - (timeBase / 500.0));           // Reverse main wave
-        float wave2 = cos((i / 4.0) + (timeBase / 350.0));           // Cosine for different phase
-        float wave3 = sin((i / 12.0) - (timeBase / 900.0) + PI/2);   // Quarter phase offset
+        // Reverse flow pattern
+        float phase = ((STRIP2_LENGTH - i) * 0.06f) - (timeBase * 0.0015f); // Reverse direction
         
-        float combinedWave = (wave1 * 0.5 + wave2 * 0.3 + wave3 * 0.2);
-        uint8_t brightness = (uint8_t)(120 + 100 * combinedWave);
+        // Different wave combination for visual distinction
+        float wave1 = cos(phase * 2.8f);                  // Primary wave
+        float wave2 = sin(phase * 1.5f + PI * 0.75f);     // Secondary flow
+        float wave3 = sin(phase * 0.6f + PI * 1.5f);      // Base undulation
         
-        // Reverse direction hue calculation
-        uint16_t baseHue = rainbowBaseHue + colorCycle + 21845; // +120° base offset
-        uint16_t positionHue = (STRIP2_LENGTH - i) * 1800;  // Reverse position gradient
-        uint16_t wave1Hue = (uint16_t)(-waveOffset1 * 350 + wave1 * 7000);  // Reverse wave
-        uint16_t wave2Hue = (uint16_t)(waveOffset2 * 450 + wave2 * 5000);   // Forward wave
+        // Offset color space for complementary look
+        uint16_t hue = rainbowBaseHue + 21845 +           // +120° base offset
+                       (i * 280) +                        // Different gradient
+                       (uint16_t)(wave1 * 6000) +         // Fast modulation
+                       (uint16_t)(wave2 * 5000) +         // Medium modulation
+                       (uint16_t)(wave3 * 3000);          // Slow base
         
-        uint16_t finalHue = baseHue + positionHue + wave1Hue + wave2Hue;
+        // Complementary brightness pattern
+        float brightnessFactor = 0.65f + 0.35f * (wave1 * 0.5f + wave2 * 0.3f + wave3 * 0.2f);
+        uint8_t brightness = (uint8_t)(rainbowVal * brightnessFactor);
         
-        // Different saturation pattern
-        uint8_t saturation = (uint8_t)(180 + 70 * cos((i / 5.0) - (timeBase / 700.0)));
+        // Different saturation curve
+        uint8_t saturation = (uint8_t)(180 + 75 * cos(phase * 2.0f - timeBase * 0.0025f));
         
-        uint32_t color2 = multiStrip.HSV16(finalHue, saturation, brightness);
-        multiStrip.setStripPixel(2, i, color2);
+        multiStrip.setStripPixel(2, i, multiStrip.HSV16(hue, saturation, brightness));
       }
     }
     
-    // Add occasional bright sparkles for extra drama
-    static uint32_t lastSparkle = 0;
-    if (timeBase - lastSparkle > 100) {
-      lastSparkle = timeBase;
+    // Enhanced sparkle system with controlled timing
+    static uint32_t lastSparkleCheck = 0;
+    if (timeBase - lastSparkleCheck > 80) { // Check every 80ms
+      lastSparkleCheck = timeBase;
       
-      if (random(100) < 15) { // 15% chance
-        int sparklePos = random(STRIP1_LENGTH);
-        uint16_t sparkleHue = rainbowBaseHue + colorCycle + random(0, 20000);
-        uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 100, 255);
-        multiStrip.setStripPixel(1, sparklePos, sparkleColor);
+      // Strip 1 sparkles
+      if (random(100) < 20) {
+        int pos = random(STRIP1_LENGTH);
+        uint16_t sparkleHue = rainbowBaseHue + random(0, 32768);
+        uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 150, 255);
+        multiStrip.setStripPixel(1, pos, sparkleColor);
       }
       
-      if (multiStrip.hasStrip(2) && random(100) < 12) { // 12% chance
-        int sparklePos = random(STRIP2_LENGTH);
-        uint16_t sparkleHue = rainbowBaseHue + colorCycle + 32768 + random(0, 15000);
-        uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 120, 255);
-        multiStrip.setStripPixel(2, sparklePos, sparkleColor);
+      // Strip 2 sparkles with different probability
+      if (multiStrip.hasStrip(2) && random(100) < 18) {
+        int pos = random(STRIP2_LENGTH);
+        uint16_t sparkleHue = rainbowBaseHue + 32768 + random(0, 16384);
+        uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 180, 255);
+        multiStrip.setStripPixel(2, pos, sparkleColor);
       }
     }
     
   #else
-    // Enhanced matrix mode with diagonal waves
-    static uint16_t matrixOffset = 0;
+    // Enhanced matrix mode with sophisticated diagonal flow
+    uint32_t timeBase = millis();
+    rainbowBaseHue = (rainbowBaseHue + (uint16_t)(rainbowSpeed * 256 * rainbowDir)) % 65535;
     
     for (uint8_t y = 0; y < HEIGHT; y++) {
       for (uint8_t x = 0; x < WIDTH; x++) {
-        // Diagonal wave pattern
-        uint16_t h = rainbowBaseHue + ((x + y) * 400) + matrixOffset;
-        // Add subtle shimmer
-        uint8_t shimmer = (uint8_t)(sin(millis() / 1000.0 + x * 0.3 + y * 0.2) * 20 + 20);
-        setXY(x, y, HSV16(h, rainbowSat, rainbowVal + shimmer));
+        // Advanced diagonal phase calculation
+        float phase = ((x + y) * 0.1f) + (timeBase * 0.001f);
+        
+        // Multi-layer wave system for visual depth
+        float wave1 = sin(phase * 2.0f);
+        float wave2 = cos(phase * 1.3f + PI * 0.3f);
+        float wave3 = sin(phase * 0.7f + PI);
+        
+        // Complex hue calculation with position and wave modulation
+        uint16_t hue = rainbowBaseHue + 
+                       ((x + y) * 400) +                    // Diagonal gradient
+                       (uint16_t)(wave1 * 3000) +           // Fast wave
+                       (uint16_t)(wave2 * 2000) +           // Medium wave
+                       (uint16_t)(wave3 * 1000);            // Slow base
+        
+        // Dynamic brightness based on wave interference
+        float brightnessFactor = 0.8f + 0.2f * (wave1 * 0.4f + wave2 * 0.4f + wave3 * 0.2f);
+        uint8_t brightness = (uint8_t)(rainbowVal * brightnessFactor);
+        
+        // Variable saturation for depth
+        uint8_t saturation = (uint8_t)(rainbowSat * (0.9f + 0.1f * sin(phase * 1.5f)));
+        
+        setXY(x, y, HSV16(hue, saturation, brightness));
       }
     }
-    
-    matrixOffset += 200; // Smooth color flow
   #endif
 }
 

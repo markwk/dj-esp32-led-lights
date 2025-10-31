@@ -75,19 +75,38 @@ void drawArrowMode() {
     setXY(leftBase + 3, 6, arrowColor);     // upper diagonal
     setXY(leftBase + 3, 10, arrowColor);    // lower diagonal
     
-    // RIGHT ARROW pointing left (<)
-    int rightBase = 29 - animOffset; // moves from right toward center
+    // RIGHT ARROW pointing left (<) with complementary colors
+    int rightBase = 29 - animOffset;
+    uint16_t arrowHue = (millis() / 30) % 65535;
+    uint8_t baseBrightness = 200;
+    uint16_t rightHue = (arrowHue + 32768) % 65535; // Complementary color
     
-    // Arrow shaft (horizontal line)
+    // Arrow shaft with gradient brightness
     for (int x = rightBase; x > rightBase - 5; x--) {
-      setXY(x, 8, arrowColor); // middle horizontal line
+      float distFromTip = abs(x - (rightBase - 5));
+      uint8_t brightness = (uint8_t)(baseBrightness - distFromTip * 20);
+      uint32_t color = HSV16(rightHue, 255, brightness);
+      setXY(x, 8, color);
     }
     
-    // Arrow head (triangle pointing left)
-    setXY(rightBase - 5, 8, arrowColor);    // tip
-    setXY(rightBase - 4, 7, arrowColor);    // upper diagonal
-    setXY(rightBase - 4, 9, arrowColor);    // lower diagonal
-    setXY(rightBase - 3, 6, arrowColor);    // upper diagonal
-    setXY(rightBase - 3, 10, arrowColor);   // lower diagonal
+    // Arrow head with enhanced colors
+    uint32_t rightTipColor = HSV16(rightHue, 200, 255);
+    uint32_t rightEdgeColor = HSV16(rightHue + 5000, 240, baseBrightness + 40);
+    
+    setXY(rightBase - 5, 8, rightTipColor);  // tip - brightest
+    setXY(rightBase - 4, 7, rightEdgeColor); // upper diagonal
+    setXY(rightBase - 4, 9, rightEdgeColor); // lower diagonal
+    setXY(rightBase - 3, 6, rightEdgeColor); // upper diagonal
+    setXY(rightBase - 3, 10, rightEdgeColor);// lower diagonal
+    
+    // Add convergence sparkles when arrows are close to center
+    if (animOffset > 6) {
+      // Sparkles at convergence point
+      if (random(100) < 40) {
+        uint32_t sparkleColor = HSV16((arrowHue + random(0, 10000)) % 65535, 150, 255);
+        setXY(15, 8, sparkleColor); // Center position
+        setXY(16, 8, sparkleColor);
+      }
+    }
   #endif
 }
