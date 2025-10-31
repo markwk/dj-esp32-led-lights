@@ -82,7 +82,7 @@ arrows 6beats
 eye 60beats
 
 // Message: Word by Word (15 sec)
-text('HI, YOU, READY, TO, SEE, THE, FUTURE, ?') 30beats
+text('HI, ?, R, U, READY, TO, SEE, YOUR, FUTURE, ?') 30beats
 
 // Energy: Rainbow Explosion (4 sec)
 rainbow 8beats
@@ -146,7 +146,7 @@ eye 30beats
             currentBPM = parseInt(value);
             document.getElementById('bpmDisplay').textContent = currentBPM;
             document.getElementById('bpmValue').textContent = currentBPM;
-            await apiCall(`/bpm/${currentBPM}`, 'POST');
+            await apiCall('/bpm', 'POST', { value: currentBPM });
             
             // Update beat counter interval
             clearInterval(beatInterval);
@@ -196,15 +196,29 @@ eye 30beats
                         // Check for text parameters
                         const textMatch = line.match(/text\('([^']+)'\)/);
                         if (textMatch) {
-                            const words = textMatch[1].split(',').map(w => w.trim());
+                            console.log('Raw text match:', textMatch[1]);
+                            const words = textMatch[1].split(',').map(w => w.trim()).filter(w => w.length > 0);
                             const beatTime = (60 / currentBPM) * 1000;
                             const wordDuration = Math.max(1000, (beats * beatTime) / words.length);
                             
-                            // Set custom text sequence
-                            await apiCall('/text/sequence', 'POST', {
+                            console.log('Parsed words:', words);
+                            console.log('Word count:', words.length, 'Duration per word:', wordDuration);
+                            
+                            // Set custom text sequence before activating mode
+                            const result = await apiCall('/text/sequence', 'POST', {
                                 words: words.join(','),
                                 duration: wordDuration
                             });
+                            
+                            if (result && result.status === 'ok') {
+                                console.log('Custom text sequence set successfully');
+                                // Small delay to ensure sequence is processed
+                                await new Promise(resolve => setTimeout(resolve, 100));
+                            } else {
+                                console.error('Failed to set custom text sequence:', result);
+                            }
+                        } else {
+                            console.log('No text parameters found in line:', line);
                         }
                     }
                     else if (command.includes('breakout')) mode = 4;
@@ -395,17 +409,21 @@ eye 30beats
     request->send(200, "application/json", "{\"status\":\"ok\",\"looping\":false}");
   });
 
-  // BPM control endpoint
-  server.on("^/bpm/(\\d+)$", HTTP_POST, [](AsyncWebServerRequest *request) {
-    String bpmStr = request->pathArg(0);
-    uint16_t bpm = bpmStr.toInt();
-    if (bpm >= 60 && bpm <= 180) {
-      animationBPM = bpm;
-      Serial.print(F("Web: BPM set to "));
-      Serial.println(bpm);
-      request->send(200, "application/json", "{\"status\":\"ok\",\"bpm\":" + String(bpm) + "}");
+  // BPM control endpoint - use simple path matching instead of regex
+  server.on("/bpm", HTTP_POST, [](AsyncWebServerRequest *request) {
+    if (request->hasParam("value", true)) {
+      String bpmStr = request->getParam("value", true)->value();
+      uint16_t bpm = bpmStr.toInt();
+      if (bpm >= 60 && bpm <= 200) {
+        animationBPM = bpm;
+        Serial.print(F("Web: BPM set to "));
+        Serial.println(bpm);
+        request->send(200, "application/json", "{\"status\":\"ok\",\"bpm\":" + String(bpm) + "}");
+      } else {
+        request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"BPM must be between 60-200\"}");
+      }
     } else {
-      request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"BPM must be between 60-180\"}");
+      request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"Missing BPM value\"}");
     }
   });
 
@@ -442,9 +460,14 @@ eye 30beats
       if (wordCount > 0) {
         setTextSequence(words, wordCount, duration);
         startTextSequence();
-        Serial.print(F("Web: Text sequence started with "));
+        Serial.print(F("Web: Custom text sequence set with "));
         Serial.print(wordCount);
-        Serial.println(F(" words"));
+        Serial.print(F(" words: "));
+        for (int i = 0; i < wordCount; i++) {
+          Serial.print(words[i]);
+          if (i < wordCount - 1) Serial.print(", ");
+        }
+        Serial.println();
         request->send(200, "application/json", "{\"status\":\"ok\",\"word_count\":" + String(wordCount) + ",\"duration\":" + String(duration) + "}");
       } else {
         request->send(400, "application/json", "{\"status\":\"error\",\"message\":\"No valid words provided\"}");

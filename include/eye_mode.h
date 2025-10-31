@@ -22,6 +22,13 @@ void drawEyeOnStrip(uint8_t stripIndex, uint16_t stripLength);
 void drawEyeOnMatrix();
 void drawSingleEye(uint8_t centerX, uint8_t centerY, uint8_t maxRadius);
 
+// Natural eye animation functions
+uint32_t generateNaturalBlinkInterval();
+void updatePupilMovement(uint32_t now);
+void updateEyeMovement(uint32_t now);
+void startBlink(uint32_t now);
+void updateBlinkAnimation(uint32_t now);
+
 // Enhanced mode functions with motion context
 void updateEyeMode(const ModeContext* context);
 void drawEyeMode(const ModeContext* context);

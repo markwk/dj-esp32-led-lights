@@ -14,12 +14,23 @@ uint32_t lastWordChangeTime = 0;
 bool sequenceActive = false;
 
 void initTextMode() {
-  // Set up a default word sequence for immediate testing
-  String defaultWords[] = {"HI", "YOU", "READY", "TO", "SEE", "THE", "FUTURE", "?"};
-  setTextSequence(defaultWords, 8, 2000); // 2 seconds per word
-  startTextSequence();
-  
-  Serial.println("Text mode initialized with default sequence");
+  // Only set up default sequence if no custom sequence is already loaded
+  if (sequenceWordCount == 0) {
+    // Set up a default word sequence for immediate testing
+    String defaultWords[] = {"HI", "YOU", "READY", "TO", "SEE", "THE", "FUTURE", "?"};
+    setTextSequence(defaultWords, 8, 2000); // 2 seconds per word
+    startTextSequence();
+    
+    Serial.println("Text mode initialized with default sequence");
+  } else {
+    // Custom sequence already loaded, just make sure it's running
+    if (!sequenceActive) {
+      startTextSequence();
+    }
+    Serial.print("Text mode initialized with custom sequence of ");
+    Serial.print(sequenceWordCount);
+    Serial.println(" words");
+  }
 }
 
 void updateTextMode() {
@@ -34,13 +45,20 @@ void updateTextMode() {
         // Sequence finished
         sequenceActive = false;
         currentText = "?"; // End with question mark
-        Serial.println("Text sequence completed");
+        Serial.print("Text sequence completed. Final word: '");
+        Serial.print(currentText);
+        Serial.println("'");
       } else {
         // Move to next word
         currentText = textSequence[currentWordIndex];
         lastWordChangeTime = now;
-        Serial.print("Text changed to: ");
-        Serial.println(currentText);
+        Serial.print("Text changed to word ");
+        Serial.print(currentWordIndex);
+        Serial.print("/");
+        Serial.print(sequenceWordCount);
+        Serial.print(": '");
+        Serial.print(currentText);
+        Serial.println("'");
       }
     }
   }
@@ -117,13 +135,26 @@ void setTextSequence(String words[], int wordCount, uint32_t wordDurationMs) {
   sequenceWordCount = wordCount;
   wordDuration = wordDurationMs;
   
+  Serial.print("Setting text sequence with ");
+  Serial.print(wordCount);
+  Serial.print(" words: ");
+  
   for (int i = 0; i < wordCount; i++) {
     textSequence[i] = words[i];
+    Serial.print("'");
+    Serial.print(words[i]);
+    Serial.print("'");
+    if (i < wordCount - 1) Serial.print(", ");
   }
+  Serial.println();
   
   currentWordIndex = 0;
   currentText = (wordCount > 0) ? textSequence[0] : "HELLO";
   lastWordChangeTime = millis();
+  
+  Serial.print("Starting with word: '");
+  Serial.print(currentText);
+  Serial.println("'");
 }
 
 void setCurrentText(String text) {
