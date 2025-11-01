@@ -10,10 +10,16 @@ class MultiStripController {
 private:
     Adafruit_NeoPixel* strip1;
     Adafruit_NeoPixel* strip2;
+    Adafruit_NeoPixel* strip3;
+    Adafruit_NeoPixel* strip4;
     bool hasSecondStrip;
+    bool hasThirdStrip;
+    bool hasFourthStrip;
     bool isMatrixMode;
     uint16_t strip1Length;
     uint16_t strip2Length;
+    uint16_t strip3Length;
+    uint16_t strip4Length;
     
     // Matrix mapping functions (from original led_matrix.cpp)
     void rotLocal(uint8_t &x, uint8_t &y, uint16_t rotDeg);

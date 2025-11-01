@@ -11,7 +11,13 @@
 #include <ArduinoOTA.h>
 
 // Timing variables
+#if HARDWARE_TYPE == HARDWARE_CONFIG_QUAD_STRIP
+bool autoCycle = false; // Quad strip defaults to continuous rainbow mode
+#elif HARDWARE_TYPE == HARDWARE_CONFIG_MATRIX_32x16
+bool autoCycle = false; // Matrix board defaults to continuous eye mode
+#else
 bool autoCycle = true;
+#endif
 uint32_t cycleIntervalMs = DEFAULT_CYCLE_INTERVAL;
 uint32_t lastModeSwitchMs = 0;
 uint16_t frameDelayMs = DEFAULT_FRAME_DELAY;

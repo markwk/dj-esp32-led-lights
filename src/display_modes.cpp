@@ -11,7 +11,11 @@
 #include "physics_mode.h"
 
 // Mode management
-uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks, 5=eye, 6=physics
+#if HARDWARE_TYPE == HARDWARE_CONFIG_MATRIX_32x16
+uint8_t MODE = 5; // Default to eye mode for matrix board
+#else
+uint8_t MODE = 1; // 1=rainbow, 2=arrows, 3=text, 4=bricks, 5=eye, 6=physics (quad strip defaults to rainbow)
+#endif
 uint8_t lastMODE = 0;
 
 // Debug mode

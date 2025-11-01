@@ -23,7 +23,7 @@ void updateRainbowMode() {
 }
 
 void drawRainbowMode() {
-  #if HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
+  #if HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP || HARDWARE_TYPE == HARDWARE_CONFIG_QUAD_STRIP
     // Advanced rainbow algorithm inspired by performance-modes-test
     uint32_t timeBase = millis();
     
@@ -86,6 +86,66 @@ void drawRainbowMode() {
       }
     }
     
+    // Strip 3: Unique wave pattern (for quad strip mode)
+    #ifdef STRIP3_LENGTH
+    if (multiStrip.hasStrip(3)) {
+      for (int i = 0; i < STRIP3_LENGTH; i++) {
+        // Different wave algorithm for visual distinction
+        float phase = ((float)i * 0.04f) + (timeBase * 0.0012f);
+        
+        float wave1 = cos(phase * 3.5f);                    // High frequency detail
+        float wave2 = sin(phase * 1.4f + PI * 0.25f);       // Medium frequency flow
+        float wave3 = cos(phase * 0.9f + PI * 1.5f);        // Low frequency base
+        
+        // Complementary color space with different offset
+        uint16_t hue = rainbowBaseHue + 16384 +             // +90° base offset
+                       (i * 280) +                          // Different gradient
+                       (uint16_t)(wave1 * 7000) +           // Fast modulation
+                       (uint16_t)(wave2 * 4500) +           // Medium modulation
+                       (uint16_t)(wave3 * 2500);            // Slow base
+        
+        // Different brightness curve
+        float brightnessFactor = 0.75f + 0.25f * (wave1 * 0.3f + wave2 * 0.5f + wave3 * 0.2f);
+        uint8_t brightness = (uint8_t)(rainbowVal * brightnessFactor);
+        
+        // Unique saturation pattern
+        uint8_t saturation = (uint8_t)(190 + 65 * sin(phase * 2.2f + timeBase * 0.003f));
+        
+        multiStrip.setStripPixel(3, i, multiStrip.HSV16(hue, saturation, brightness));
+      }
+    }
+    #endif
+    
+    // Strip 4: Final unique pattern (for quad strip mode)
+    #ifdef STRIP4_LENGTH
+    if (multiStrip.hasStrip(4)) {
+      for (int i = 0; i < STRIP4_LENGTH; i++) {
+        // Final unique wave algorithm
+        float phase = ((float)i * 0.06f) - (timeBase * 0.0008f); // Slower reverse
+        
+        float wave1 = sin(phase * 2.8f + PI * 0.75f);       // High frequency detail
+        float wave2 = cos(phase * 1.6f + PI);               // Medium frequency flow
+        float wave3 = sin(phase * 0.7f + PI * 0.5f);        // Low frequency base
+        
+        // Fourth color space with different offset
+        uint16_t hue = rainbowBaseHue + 49152 +             // +270° base offset
+                       (i * 320) +                          // Different gradient
+                       (uint16_t)(wave1 * 6500) +           // Fast modulation
+                       (uint16_t)(wave2 * 3500) +           // Medium modulation
+                       (uint16_t)(wave3 * 1500);            // Slow base
+        
+        // Fourth brightness curve
+        float brightnessFactor = 0.8f + 0.2f * (wave1 * 0.2f + wave2 * 0.3f + wave3 * 0.5f);
+        uint8_t brightness = (uint8_t)(rainbowVal * brightnessFactor);
+        
+        // Fourth saturation pattern
+        uint8_t saturation = (uint8_t)(170 + 85 * cos(phase * 1.8f - timeBase * 0.0035f));
+        
+        multiStrip.setStripPixel(4, i, multiStrip.HSV16(hue, saturation, brightness));
+      }
+    }
+    #endif
+    
     // Enhanced sparkle system with controlled timing
     static uint32_t lastSparkleCheck = 0;
     if (timeBase - lastSparkleCheck > 80) { // Check every 80ms
@@ -106,6 +166,26 @@ void drawRainbowMode() {
         uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 180, 255);
         multiStrip.setStripPixel(2, pos, sparkleColor);
       }
+      
+      // Strip 3 sparkles
+      #ifdef STRIP3_LENGTH
+      if (multiStrip.hasStrip(3) && random(100) < 16) {
+        int pos = random(STRIP3_LENGTH);
+        uint16_t sparkleHue = rainbowBaseHue + 16384 + random(0, 20000);
+        uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 160, 255);
+        multiStrip.setStripPixel(3, pos, sparkleColor);
+      }
+      #endif
+      
+      // Strip 4 sparkles
+      #ifdef STRIP4_LENGTH
+      if (multiStrip.hasStrip(4) && random(100) < 14) {
+        int pos = random(STRIP4_LENGTH);
+        uint16_t sparkleHue = rainbowBaseHue + 49152 + random(0, 12000);
+        uint32_t sparkleColor = multiStrip.HSV16(sparkleHue, 140, 255);
+        multiStrip.setStripPixel(4, pos, sparkleColor);
+      }
+      #endif
     }
     
   #else

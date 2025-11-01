@@ -12,13 +12,39 @@ extern uint16_t P1_ROT;
 extern uint16_t P2_ROT;
 
 MultiStripController::MultiStripController() 
-    : strip1(nullptr), strip2(nullptr), hasSecondStrip(STRIP2_ENABLED), 
-      isMatrixMode(IS_MATRIX_MODE), strip1Length(STRIP1_LENGTH), strip2Length(STRIP2_LENGTH) {
+    : strip1(nullptr), strip2(nullptr), strip3(nullptr), strip4(nullptr),
+      hasSecondStrip(STRIP2_ENABLED), 
+      #ifdef STRIP3_ENABLED
+      hasThirdStrip(STRIP3_ENABLED),
+      #else
+      hasThirdStrip(false),
+      #endif
+      #ifdef STRIP4_ENABLED
+      hasFourthStrip(STRIP4_ENABLED),
+      #else
+      hasFourthStrip(false),
+      #endif
+      isMatrixMode(IS_MATRIX_MODE), 
+      strip1Length(STRIP1_LENGTH), 
+      strip2Length(STRIP2_LENGTH),
+      #ifdef STRIP3_LENGTH
+      strip3Length(STRIP3_LENGTH),
+      #else
+      strip3Length(0),
+      #endif
+      #ifdef STRIP4_LENGTH
+      strip4Length(STRIP4_LENGTH)
+      #else
+      strip4Length(0)
+      #endif
+      {
 }
 
 MultiStripController::~MultiStripController() {
     if (strip1) delete strip1;
     if (strip2) delete strip2;
+    if (strip3) delete strip3;
+    if (strip4) delete strip4;
 }
 
 void MultiStripController::init() {
@@ -34,6 +60,24 @@ void MultiStripController::init() {
         strip2->setBrightness(DEFAULT_BRIGHTNESS);
     }
     
+    // Initialize Strip 3 if enabled
+    #ifdef STRIP3_PIN
+    if (hasThirdStrip && strip3Length > 0) {
+        strip3 = new Adafruit_NeoPixel(strip3Length, STRIP3_PIN, NEO_GRB + NEO_KHZ800);
+        strip3->begin();
+        strip3->setBrightness(DEFAULT_BRIGHTNESS);
+    }
+    #endif
+    
+    // Initialize Strip 4 if enabled
+    #ifdef STRIP4_PIN
+    if (hasFourthStrip && strip4Length > 0) {
+        strip4 = new Adafruit_NeoPixel(strip4Length, STRIP4_PIN, NEO_GRB + NEO_KHZ800);
+        strip4->begin();
+        strip4->setBrightness(DEFAULT_BRIGHTNESS);
+    }
+    #endif
+    
     clearAll();
     showAll();
     
@@ -41,11 +85,15 @@ void MultiStripController::init() {
     Serial.print(getHardwareType());
     Serial.print(F(", Strip1: ")); Serial.print(strip1Length);
     if (hasSecondStrip) {
-        Serial.print(F(" LEDs, Strip2: ")); Serial.print(strip2Length); Serial.print(F(" LEDs"));
-    } else {
-        Serial.print(F(" LEDs"));
+        Serial.print(F(" LEDs, Strip2: ")); Serial.print(strip2Length);
     }
-    Serial.println();
+    if (hasThirdStrip) {
+        Serial.print(F(" LEDs, Strip3: ")); Serial.print(strip3Length);
+    }
+    if (hasFourthStrip) {
+        Serial.print(F(" LEDs, Strip4: ")); Serial.print(strip4Length);
+    }
+    Serial.println(F(" LEDs"));
 }
 
 void MultiStripController::setStripPixel(uint8_t stripIndex, uint16_t pixelIndex, uint32_t color) {
@@ -56,6 +104,14 @@ void MultiStripController::setStripPixel(uint8_t stripIndex, uint16_t pixelIndex
     } else if (stripIndex == 2) {  // Strip 2
         if (strip2 && hasSecondStrip && pixelIndex < strip2Length) {
             strip2->setPixelColor(pixelIndex, color);
+        }
+    } else if (stripIndex == 3) {  // Strip 3
+        if (strip3 && hasThirdStrip && pixelIndex < strip3Length) {
+            strip3->setPixelColor(pixelIndex, color);
+        }
+    } else if (stripIndex == 4) {  // Strip 4
+        if (strip4 && hasFourthStrip && pixelIndex < strip4Length) {
+            strip4->setPixelColor(pixelIndex, color);
         }
     }
 }
@@ -71,6 +127,16 @@ void MultiStripController::setAllPixels(uint32_t color) {
             strip2->setPixelColor(i, color);
         }
     }
+    if (strip3 && hasThirdStrip) {
+        for (uint16_t i = 0; i < strip3Length; i++) {
+            strip3->setPixelColor(i, color);
+        }
+    }
+    if (strip4 && hasFourthStrip) {
+        for (uint16_t i = 0; i < strip4Length; i++) {
+            strip4->setPixelColor(i, color);
+        }
+    }
 }
 
 void MultiStripController::clearAll() {
@@ -80,11 +146,15 @@ void MultiStripController::clearAll() {
 void MultiStripController::showAll() {
     if (strip1) strip1->show();
     if (strip2 && hasSecondStrip) strip2->show();
+    if (strip3 && hasThirdStrip) strip3->show();
+    if (strip4 && hasFourthStrip) strip4->show();
 }
 
 void MultiStripController::setBrightness(uint8_t brightness) {
     if (strip1) strip1->setBrightness(brightness);
     if (strip2 && hasSecondStrip) strip2->setBrightness(brightness);
+    if (strip3 && hasThirdStrip) strip3->setBrightness(brightness);
+    if (strip4 && hasFourthStrip) strip4->setBrightness(brightness);
 }
 
 uint8_t MultiStripController::getBrightness() {
@@ -148,12 +218,16 @@ uint32_t MultiStripController::HSV16(uint16_t h, uint8_t s, uint8_t v) {
 uint16_t MultiStripController::getStripLength(uint8_t stripIndex) {
     if (stripIndex == 1 || stripIndex == 0) return strip1Length;
     if (stripIndex == 2) return hasSecondStrip ? strip2Length : 0;
+    if (stripIndex == 3) return hasThirdStrip ? strip3Length : 0;
+    if (stripIndex == 4) return hasFourthStrip ? strip4Length : 0;
     return 0;
 }
 
 bool MultiStripController::hasStrip(uint8_t stripIndex) {
     if (stripIndex == 1 || stripIndex == 0) return strip1 != nullptr;
     if (stripIndex == 2) return hasSecondStrip && strip2 != nullptr;
+    if (stripIndex == 3) return hasThirdStrip && strip3 != nullptr;
+    if (stripIndex == 4) return hasFourthStrip && strip4 != nullptr;
     return false;
 }
 
@@ -162,6 +236,8 @@ String MultiStripController::getHardwareType() {
         return "🔲 LED Matrix 32x16";
     #elif HARDWARE_TYPE == HARDWARE_CONFIG_DUAL_STRIP
         return "💡 Dual LED Strips + Motion";
+    #elif HARDWARE_TYPE == HARDWARE_CONFIG_QUAD_STRIP
+        return "💡💡💡💡 Quad LED Strips";
     #elif HARDWARE_TYPE == HARDWARE_CONFIG_MIXED
         return "🔲💡 Matrix + Strip + Motion";
     #else
@@ -175,6 +251,16 @@ void MultiStripController::getHardwareInfo(String& info) {
     if (hasSecondStrip) {
         info += ", Strip2: " + String(strip2Length) + " LEDs (GPIO " + String(STRIP2_PIN) + ")";
     }
+    #ifdef STRIP3_PIN
+    if (hasThirdStrip) {
+        info += ", Strip3: " + String(strip3Length) + " LEDs (GPIO " + String(STRIP3_PIN) + ")";
+    }
+    #endif
+    #ifdef STRIP4_PIN
+    if (hasFourthStrip) {
+        info += ", Strip4: " + String(strip4Length) + " LEDs (GPIO " + String(STRIP4_PIN) + ")";
+    }
+    #endif
     #if HAS_MOTION_SENSOR
         info += ", Motion Sensor: GPIO " + String(MOTION_SENSOR_PIN);
     #endif

@@ -73,28 +73,13 @@ void setupWebServer() {
     <!-- Script Control -->
     <div class="section">
         <h3>🎬 VJ Script</h3>
-        <textarea id="scriptInput">// VJ Performance: 'Digital Showcase'
+        <textarea id="scriptInput">// VJ Performance: 'Eyes Only Mode'
 bpm 120
 
-// Opening: Dramatic Rainbow Waves (12 sec)
-rainbow 24beats
+// Continuous eye mode - hypnotic gaze
+eye 999beats
 
-// Focus: Quick Arrow Burst (4 sec)  
-arrows 8beats
-
-// Message: Custom Text Display (15 sec)
-text('HELLO, WORLD, READY, FOR, THE, SHOW, ?') 30beats
-
-// Interaction: Physics Ball Demo (10 sec)
-physics 20beats
-
-// Mesmerize: Eye Contact (20 sec)
-eye 40beats
-
-// Finale: Rainbow Energy (8 sec)
-rainbow 16beats
-
-// Total: ~69 seconds of visual storytelling</textarea>
+// Total: ~90 seconds of hypnotic repetition</textarea>
         <div>
             <button class="primary" onclick="runScript()">▶️ RUN</button>
             <button onclick="stopScript()">⏹️ STOP</button>

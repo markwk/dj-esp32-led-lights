@@ -217,9 +217,9 @@ void drawEyeOnStrip(uint8_t stripIndex, uint16_t stripLength) {
     multiStrip.setStripPixel(stripIndex, i, 0);
   }
   
-  // Calculate eye dimensions based on strip length - make eyes bigger
+  // Calculate eye dimensions based on strip length - smaller eyes
   uint16_t eyeCenter = stripLength / 2;
-  uint16_t eyeRadius = min(stripLength / 3, 25); // Bigger: 1/3 of strip, max 25 LEDs
+  uint16_t eyeRadius = min(stripLength / 4, 18); // Smaller: 1/4 of strip, max 18 LEDs
   
   // Add physical eye movement for strips
   float eyeOffset = eyeOffsetX * (stripLength * 0.1); // Move up to 10% of strip length
@@ -290,13 +290,13 @@ void drawEyeOnStrip(uint8_t stripIndex, uint16_t stripLength) {
 }
 
 void drawEyeOnMatrix() {
-  // Calculate eye positions with physical movement
-  float leftEyeX = 8 + (eyeOffsetX * 3);   // Move up to 3 pixels left/right
-  float rightEyeX = 24 + (eyeOffsetX * 3);
+  // Calculate eye positions with physical movement (closer to center)
+  float leftEyeX = 11 + (eyeOffsetX * 2);   // Closer to center, less movement
+  float rightEyeX = 21 + (eyeOffsetX * 2);
   
-  // Draw two bigger eyes on the matrix (left and right)
-  drawSingleEye((uint8_t)leftEyeX, 8, 8);   // Left eye - bigger radius (8 instead of 6)
-  drawSingleEye((uint8_t)rightEyeX, 8, 8);  // Right eye - bigger radius (8 instead of 6)
+  // Draw two eyes on the matrix (left and right)
+  drawSingleEye((uint8_t)leftEyeX, 8, 6);   // Left eye - smaller radius
+  drawSingleEye((uint8_t)rightEyeX, 8, 6);  // Right eye - smaller radius
 }
 
 void drawSingleEye(uint8_t centerX, uint8_t centerY, uint8_t maxRadius) {

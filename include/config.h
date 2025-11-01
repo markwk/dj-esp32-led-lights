@@ -3,7 +3,8 @@
 // Hardware Configuration Types
 #define HARDWARE_CONFIG_MATRIX_32x16    1
 #define HARDWARE_CONFIG_DUAL_STRIP      2
-#define HARDWARE_CONFIG_MIXED           3
+#define HARDWARE_CONFIG_QUAD_STRIP      3
+#define HARDWARE_CONFIG_MIXED           4
 
 // Set your hardware type (change this for different boards)
 #ifndef HARDWARE_TYPE
@@ -41,6 +42,35 @@
     #define STRIP2_ENABLED true
     #define HAS_MOTION_SENSOR true
     #define MOTION_SENSOR_PIN 13        // GPIO 13 (D13)
+    #define IS_MATRIX_MODE false
+    
+    // Matrix compatibility (strips treated as linear)
+    #define PIN_DATA STRIP1_PIN
+    #define WIDTH    STRIP1_LENGTH
+    #define HEIGHT   1
+    #define NUM_LEDS STRIP1_LENGTH
+    
+    // Panel definitions for compatibility (not used in strip mode)
+    #define PANEL_W  1
+    #define PANEL_H  STRIP1_LENGTH
+    #define PANELS_X 1
+    #define PANELS_Y 1
+
+#elif HARDWARE_TYPE == HARDWARE_CONFIG_QUAD_STRIP
+    // Quad LED Strip Configuration (4 strips)
+    #define STRIP1_PIN 14               // GPIO 14 
+    #define STRIP1_LENGTH 150           // First LED strip length
+    #define STRIP2_PIN 25               // GPIO 25
+    #define STRIP2_LENGTH 150           // Second LED strip length
+    #define STRIP3_PIN 26               // GPIO 26
+    #define STRIP3_LENGTH 150           // Third LED strip length
+    #define STRIP4_PIN 27               // GPIO 27
+    #define STRIP4_LENGTH 150           // Fourth LED strip length
+    #define STRIP2_ENABLED true
+    #define STRIP3_ENABLED true
+    #define STRIP4_ENABLED true
+    #define HAS_MOTION_SENSOR false     // No motion sensor in quad mode
+    #define MOTION_SENSOR_PIN 0         // Not used
     #define IS_MATRIX_MODE false
     
     // Matrix compatibility (strips treated as linear)
